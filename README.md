@@ -3,6 +3,8 @@
 GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成です。
 手元のPCは接続用の端末として使い、コードの編集・ビルド・テストはクラウド上で実行できます。
 
+このリポジトリを使った開発の進め方は、[開発ガイド（DEVELOPMENT_GUIDE.md）](DEVELOPMENT_GUIDE.md)を参照してください。
+
 ## 含まれるもの
 
 - Python 3.12、Node.js 24、Claude Codeを利用できるGitHub Codespaces
@@ -70,6 +72,7 @@ project-template/
 │
 ├── CLAUDE.md                 # AIへの開発指示
 ├── README.md                 # 人間向け利用説明
+├── DEVELOPMENT_GUIDE.md      # 開発の進め方のガイド
 ├── pyproject.toml            # Pythonの依存関係・品質設定
 ├── uv.lock                   # 依存関係のバージョン固定
 ├── .python-version           # Python 3.12
