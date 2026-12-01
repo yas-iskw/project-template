@@ -10,6 +10,8 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - 動作確認用の最小限のPython CLIとpytestによるテスト
 - Ruffによるフォーマット・LintチェックとGitHub ActionsのCI
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
+- 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
+- Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
 
 ## リポジトリ構成
 
@@ -19,7 +21,9 @@ project-template/
 │   └── devcontainer.json     # Codespacesの環境定義
 │
 ├── .claude/
-│   ├── settings.json         # Claude Codeの権限設定
+│   ├── settings.json         # Claude Codeの権限設定とhooks
+│   ├── hooks/
+│   │   └── check-before-stop.sh  # 作業終了前の自動チェック
 │   └── skills/
 │       └── verify/
 │           └── SKILL.md      # AI向け検証手順
@@ -33,7 +37,8 @@ project-template/
 │   └── tasks.json            # テスト等の操作
 │
 ├── scripts/
-│   └── setup.sh              # クラウド環境共通の初期設定
+│   ├── setup.sh              # クラウド環境共通の初期設定
+│   └── check.sh              # フォーマット・Lint・テストの一括実行
 │
 ├── src/
 │   └── my_project/
@@ -63,12 +68,11 @@ project-template/
 
 ```bash
 uv run my-project
-uv run pytest -q
-uv run ruff check .
-uv run ruff format --check .
+bash scripts/check.sh
 ```
 
 最初のコマンドでは`Hello, Codespaces!`と表示されます。
+2つ目のコマンドは、フォーマット確認・Lint・テスト・スモークテストをまとめて実行します。
 初回セットアップ時に`uv sync`が`uv.lock`を生成します。
 以降も依存関係を再現できるよう、このファイルをGitにコミットしてください。
 CIは、`uv.lock`がない初回コミットにも対応しています。
@@ -103,7 +107,9 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 | --- | --- |
 | 依存関係のセットアップ | `bash scripts/setup.sh` |
 | サンプルCLIの実行 | `uv run my-project` |
+| 全チェックの一括実行 | `bash scripts/check.sh` |
 | テストの実行 | `uv run pytest -q` |
+| 1ファイルだけテスト | `uv run pytest tests/test_main.py -q` |
 | フォーマットの確認 | `uv run ruff format --check .` |
 | コードの自動フォーマット | `uv run ruff format .` |
 | Lintの実行 | `uv run ruff check .` |

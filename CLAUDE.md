@@ -32,9 +32,12 @@
 ## プロジェクトで使うコマンド
 - セットアップ: `bash scripts/setup.sh`
 - 実行: `uv run my-project`
+- まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スモークテスト）
 - フォーマット確認: `uv run ruff format --check .`
 - Lint: `uv run ruff check .`
 - テスト: `uv run pytest -q`
+- 1ファイルだけテスト: `uv run pytest tests/test_main.py -q`
+- `src/`・`tests/`・`pyproject.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
 
 ## 完了条件
 - 要求された動作が実装されている。

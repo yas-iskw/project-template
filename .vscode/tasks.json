@@ -2,6 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "全チェック実行（check.sh）",
+      "type": "shell",
+      "command": "bash scripts/check.sh",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "テスト実行（pytest）",
       "type": "shell",
       "command": "uv run pytest -q",

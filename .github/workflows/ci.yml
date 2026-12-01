@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -28,14 +29,5 @@ jobs:
       - name: プロジェクトの依存関係を準備
         run: bash scripts/setup.sh
 
-      - name: フォーマットを確認
-        run: uv run ruff format --check .
-
-      - name: Lintを実行
-        run: uv run ruff check .
-
-      - name: テストを実行
-        run: uv run pytest -q
-
-      - name: スモークテストを実行
-        run: uv run my-project
+      - name: フォーマット確認・Lint・テスト・スモークテストを実行
+        run: bash scripts/check.sh

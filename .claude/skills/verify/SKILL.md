@@ -7,12 +7,10 @@ description: 実装完了を報告する前、またはコミットを準備す�
 リポジトリのルートから、次のチェックを順番に実行する。
 
 1. `bash scripts/setup.sh`（ロックファイルが存在する場合はそれを使用）
-2. `uv run ruff format --check .`
-3. `uv run ruff check .`
-4. `uv run pytest -q`
-5. `uv run my-project`
+2. `bash scripts/check.sh`（フォーマット確認・Lint・テスト・CLIのスモークテストをまとめて実行）
 
-チェックが失敗した場合は根本原因を修正し、関連するチェックをすべて再実行する。
+チェックが失敗した場合は根本原因を修正し、`bash scripts/check.sh`を再実行する。
+個別に確認したいときは、`uv run pytest tests/test_main.py -q`のように対象を絞って実行してよい。
 失敗を隠すためだけにテストを緩めてはならない。
 実行したチェック、成功した項目、残っているリスクを報告する。
 ユーザーの明示的な承認なしにコミット、push、Pull Requestの作成を行わない。
