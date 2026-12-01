@@ -12,6 +12,8 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
 - 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
+- 仕様からPRまでの流れを支える`/spec`・`/implement-issue`スキルとレビュー用サブエージェント
+- Issue・PRのひな形と、仕様書・用語集・設計判断の記録の置き場所
 
 ## リポジトリ構成
 
@@ -24,17 +26,35 @@ project-template/
 │   ├── settings.json         # Claude Codeの権限設定とhooks
 │   ├── hooks/
 │   │   └── check-before-stop.sh  # 作業終了前の自動チェック
-│   └── skills/
-│       └── verify/
-│           └── SKILL.md      # AI向け検証手順
+│   ├── skills/
+│   │   ├── verify/
+│   │   │   └── SKILL.md      # /verify：検証手順
+│   │   ├── spec/
+│   │   │   └── SKILL.md      # /spec：仕様インタビュー
+│   │   └── implement-issue/
+│   │       └── SKILL.md      # /implement-issue：Issueを実装してPR
+│   └── agents/
+│       └── spec-reviewer.md  # 仕様との食い違いを探すレビュー役
 │
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── feature.md        # 機能追加のひな形
+│   │   └── bug.md            # バグ報告のひな形
+│   ├── pull_request_template.md  # PR説明のひな形
 │   └── workflows/
 │       └── ci.yml            # GitHub Actions
 │
 ├── .vscode/
 │   ├── settings.json         # VS Code設定
 │   └── tasks.json            # テスト等の操作
+│
+├── docs/
+│   ├── product.md            # コンセプトと用語集
+│   └── decisions/
+│       └── 0000-template.md  # 設計判断の記録のひな形
+│
+├── specs/
+│   └── README.md             # 仕様書の書き方とひな形
 │
 ├── scripts/
 │   ├── setup.sh              # クラウド環境共通の初期設定
@@ -88,6 +108,23 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 > サンプルプログラムにコマンドライン引数`--name`を追加してください。
 > テストも追加し、`/verify`を実行したうえで、変更内容を説明してください。
 > コミットやpushは行わないでください。
+
+## 仕様からPRまでの流れ
+
+機能を追加するときは、次の順番で進めます。
+
+1. `/spec <決めたい機能>`：Claudeが質問しながら仕様を決め、`specs/`に仕様書を書きます。
+2. 仕様書を読み、受け入れ条件が具体例や数値で書かれているか、「未決事項」が残っていないかを確認します。
+3. Issueを作ります。Claudeに頼む場合の例：
+
+   > specs/ の仕様をもとに、`.github/ISSUE_TEMPLATE/feature.md`の形式でIssueを作って。
+   > 1つのIssueは1日以内に終わる大きさにする。作る前に一覧を表で見せて、私のOKを待って。
+
+4. `/implement-issue <Issue番号>`：Claudeがテストを先に書いて実装し、`spec-reviewer`による確認を経て、承認後にPRを出します。
+5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。
+
+1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
+同じ指摘を2回したら、`CLAUDE.md`・テスト・hookのどれかに追加して仕組みで防ぎます。
 
 ## AIによる開発：Claude Codeのクラウドセッション
 
