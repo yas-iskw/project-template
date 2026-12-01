@@ -11,6 +11,47 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - Ruffによるフォーマット・LintチェックとGitHub ActionsのCI
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
 
+## リポジトリ構成
+
+```text
+project-template/
+├── .devcontainer/
+│   └── devcontainer.json     # Codespacesの環境定義
+│
+├── .claude/
+│   ├── settings.json         # Claude Codeの権限設定
+│   └── skills/
+│       └── verify/
+│           └── SKILL.md      # AI向け検証手順
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml            # GitHub Actions
+│
+├── .vscode/
+│   ├── settings.json         # VS Code設定
+│   └── tasks.json            # テスト等の操作
+│
+├── scripts/
+│   └── setup.sh              # クラウド環境共通の初期設定
+│
+├── src/
+│   └── my_project/
+│       ├── __init__.py
+│       └── main.py           # サンプルプログラム
+│
+├── tests/
+│   └── test_main.py          # サンプルテスト
+│
+├── CLAUDE.md                 # AIへの開発指示
+├── README.md                 # 人間向け利用説明
+├── pyproject.toml            # Pythonの依存関係・品質設定
+├── uv.lock                   # 依存関係のバージョン固定
+├── .python-version           # Python 3.12
+├── .env.example              # 環境変数の雛形
+└── .gitignore                # Git管理対象外の指定
+```
+
 ## クイックスタート：Codespaces
 
 1. このディレクトリの内容をGitHubの**非公開（Private）**リポジトリへpushします。
