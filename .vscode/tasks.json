@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "テスト実行（pytest）",
+      "type": "shell",
+      "command": "uv run pytest -q",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint実行（Ruff）",
+      "type": "shell",
+      "command": "uv run ruff check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "サンプルアプリの実行",
+      "type": "shell",
+      "command": "uv run my-project",
+      "problemMatcher": []
+    }
+  ]
+}

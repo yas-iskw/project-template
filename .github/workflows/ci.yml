@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: リポジトリをチェックアウト
+        uses: actions/checkout@v7
+
+      - name: uvとPythonをセットアップ
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: プロジェクトの依存関係を準備
+        run: bash scripts/setup.sh
+
+      - name: フォーマットを確認
+        run: uv run ruff format --check .
+
+      - name: Lintを実行
+        run: uv run ruff check .
+
+      - name: テストを実行
+        run: uv run pytest -q
+
+      - name: スモークテストを実行
+        run: uv run my-project

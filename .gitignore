@@ -1,0 +1,31 @@
+# Pythonの仮想環境とキャッシュ
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Node.js関連（必要に応じて使用）
+node_modules/
+.npm/
+
+# 秘密情報（.env.exampleは管理対象に残す）
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Claudeの個人用設定
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ローカルOSが生成するファイル
+.DS_Store
+Thumbs.db
