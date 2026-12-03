@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Claude Codeの作業終了時（Stop hook）に実行する検証。
-# src/・tests/・pyproject.tomlに未コミットの変更があるときだけ scripts/check.sh を実行し、
+# src/・tests/・examples/・Cargo.toml・Cargo.lock・rust-toolchain.tomlに未コミットの変更があるときだけ scripts/check.sh を実行し、
 # 失敗した場合は終了コード2でClaudeの終了を止め、エラー内容をClaudeに渡す。
 set -uo pipefail
 
@@ -10,7 +10,7 @@ cat >/dev/null
 ROOT_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 cd "$ROOT_DIR"
 
-changed="$(git status --porcelain -- src tests pyproject.toml 2>/dev/null)"
+changed="$(git status --porcelain -- src tests examples Cargo.toml Cargo.lock rust-toolchain.toml 2>/dev/null)"
 if [[ -z "${changed}" ]]; then
   exit 0
 fi

@@ -7,9 +7,9 @@
       "pnpmVersion": "none",
       "nodeGypDependencies": false
     },
-    "ghcr.io/devcontainers/features/python:1": {
-      "version": "3.12",
-      "installTools": false
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "1.100.1",
+      "profile": "minimal"
     },
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
@@ -22,8 +22,7 @@
     "vscode": {
       "extensions": [
         "anthropic.claude-code",
-        "ms-python.python",
-        "charliermarsh.ruff"
+        "rust-lang.rust-analyzer"
       ]
     }
   },

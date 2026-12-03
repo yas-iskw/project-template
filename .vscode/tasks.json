@@ -9,9 +9,9 @@
       "problemMatcher": []
     },
     {
-      "label": "テスト実行（pytest）",
+      "label": "テスト実行（cargo test）",
       "type": "shell",
-      "command": "uv run pytest -q",
+      "command": "cargo test --locked",
       "group": {
         "kind": "test",
         "isDefault": true
@@ -19,15 +19,15 @@
       "problemMatcher": []
     },
     {
-      "label": "Lint実行（Ruff）",
+      "label": "Lint実行（Clippy）",
       "type": "shell",
-      "command": "uv run ruff check .",
+      "command": "cargo clippy --all-targets --locked -- -D warnings",
       "problemMatcher": []
     },
     {
       "label": "サンプルアプリの実行",
       "type": "shell",
-      "command": "uv run my-project",
+      "command": "cargo run --quiet --locked",
       "problemMatcher": []
     }
   ]

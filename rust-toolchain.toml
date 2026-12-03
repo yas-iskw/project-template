@@ -1,0 +1,6 @@
+# 開発・CI・Codespacesで使うRustのバージョン。
+# 更新するときは .devcontainer/devcontainer.json のRustのバージョンも合わせる。
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -1,14 +1,5 @@
-# Pythonの仮想環境とキャッシュ
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-*.egg-info/
-build/
-dist/
+# Rustのビルド成果物
+/target/
 
 # Node.js関連（必要に応じて使用）
 node_modules/

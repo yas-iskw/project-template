@@ -21,11 +21,11 @@ jobs:
       - name: リポジトリをチェックアウト
         uses: actions/checkout@v7
 
-      - name: uvとPythonをセットアップ
-        uses: astral-sh/setup-uv@v10.4.0
-        with:
-          enable-cache: true
-          python-version: "3.12"
+      - name: Rustツールチェーンを準備（rust-toolchain.tomlのバージョン）
+        run: rustup toolchain install
+
+      - name: ビルド結果と依存クレートのキャッシュを復元
+        uses: Swatinem/rust-cache@v2
 
       - name: プロジェクトの依存関係を準備
         run: bash scripts/setup.sh

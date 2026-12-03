@@ -7,15 +7,27 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 
 ## 含まれるもの
 
-- Python 3.12、Node.js 24、Claude Codeを利用できるGitHub Codespaces
-- uvによるPython依存関係の管理（初回セットアップ後に`uv.lock`をコミット）
-- 動作確認用の最小限のPython CLIとpytestによるテスト
-- Ruffによるフォーマット・LintチェックとGitHub ActionsのCI
+- Rust、Node.js 24、Claude Codeを利用できるGitHub Codespaces
+- Cargoによる依存関係の管理と、`rust-toolchain.toml`によるRustのバージョン固定（`Cargo.lock`もコミット）
+- 動作確認用の最小限のRust CLIと`cargo test`によるテスト
+- rustfmt・Clippyによるフォーマット・LintチェックとGitHub ActionsのCI
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
 - 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
 - 仕様からPRまでの流れを支える`/spec`・`/implement-issue`スキルとレビュー用サブエージェント
 - Issue・PRのひな形と、仕様書・用語集・設計判断の記録の置き場所
+
+## Rustを前提とした構成
+
+このテンプレートはRustを前提にしています。型とコンパイラによる検査が強く、Claudeが書いたコードをClaude自身がテストやLintで確かめやすいためです。
+Python（uv・Ruff・pytest）を前提にしていた以前の版は、`python-final`タグで参照できます。
+
+- Rustのバージョンは`rust-toolchain.toml`で固定しています（1.100.1）。上げるときは`.devcontainer/devcontainer.json`のバージョンも合わせて直します。
+- 外部クレートは無しから始め、必要性を説明できるものだけを追加します。
+- 入口を`src/main.rs`、本体を`src/lib.rs`に分け、テストは公開APIを通して`tests/`に書きます。
+- サンプルはCLIです。Webサーバーなど画面を持たせる方法は、必要になったときに`docs/decisions/`に記録して決めます。Webサーバーにするときの注意は、[開発ガイド](DEVELOPMENT_GUIDE.md)の「4-3 動作確認を自動チェックに含める」にあります。
+- Stop hookは`src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`の変更を対象にします。`examples/`も含めるのは、Lint（`cargo clippy --all-targets`）が`examples/`もチェックするためです。
+- 2コアのCodespacesでビルドが遅すぎると感じたら、4コアへの変更か、ビルドをClaude Codeのクラウドセッションに任せる運用を検討します。
 
 ## リポジトリ構成
 
@@ -63,19 +75,18 @@ project-template/
 │   └── check.sh              # フォーマット・Lint・テストの一括実行
 │
 ├── src/
-│   └── my_project/
-│       ├── __init__.py
-│       └── main.py           # サンプルプログラム
+│   ├── main.rs               # サンプルCLIの起動処理
+│   └── lib.rs                # プログラム本体
 │
 ├── tests/
-│   └── test_main.py          # サンプルテスト
+│   └── greet.rs              # サンプルテスト
 │
 ├── CLAUDE.md                 # AIへの開発指示
 ├── README.md                 # 人間向け利用説明
 ├── DEVELOPMENT_GUIDE.md      # 開発の進め方のガイド
-├── pyproject.toml            # Pythonの依存関係・品質設定
-├── uv.lock                   # 依存関係のバージョン固定
-├── .python-version           # Python 3.12
+├── Cargo.toml                # Rustのパッケージ設定と依存関係
+├── Cargo.lock                # 依存関係のバージョン固定
+├── rust-toolchain.toml       # Rustのバージョン固定
 ├── .env.example              # 環境変数の雛形
 └── .gitignore                # Git管理対象外の指定
 ```
@@ -90,15 +101,17 @@ project-template/
 6. 次のコマンドでサンプルの動作を確認します。
 
 ```bash
-uv run my-project
+cargo run --quiet --locked
+```
+
+```bash
 bash scripts/check.sh
 ```
 
 最初のコマンドでは`Hello, Codespaces!`と表示されます。
 2つ目のコマンドは、フォーマット確認・Lint・テスト・スモークテストをまとめて実行します。
-初回セットアップ時に`uv sync`が`uv.lock`を生成します。
-以降も依存関係を再現できるよう、このファイルをGitにコミットしてください。
-CIは、`uv.lock`がない初回コミットにも対応しています。
+Rustは初回のビルドに時間がかかります。2回目以降は変更した部分だけをビルドするので速くなります。
+依存関係を再現できるよう、`Cargo.lock`はGitにコミットしてください。
 
 ## AIによる開発：Codespaces内のClaude Code
 
@@ -146,22 +159,22 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 | 操作 | コマンド |
 | --- | --- |
 | 依存関係のセットアップ | `bash scripts/setup.sh` |
-| サンプルCLIの実行 | `uv run my-project` |
+| サンプルCLIの実行 | `cargo run --quiet --locked` |
 | 全チェックの一括実行 | `bash scripts/check.sh` |
-| テストの実行 | `uv run pytest -q` |
-| 1ファイルだけテスト | `uv run pytest tests/test_main.py -q` |
-| フォーマットの確認 | `uv run ruff format --check .` |
-| コードの自動フォーマット | `uv run ruff format .` |
-| Lintの実行 | `uv run ruff check .` |
+| テストの実行 | `cargo test --locked` |
+| 1ファイルだけテスト | `cargo test --test greet` |
+| フォーマットの確認 | `cargo fmt --check` |
+| コードの自動フォーマット | `cargo fmt` |
+| Lintの実行 | `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## 依存ライブラリの追加
 
 ```bash
-uv add httpx
-uv add --dev pytest
+cargo add <クレート名>
+cargo add --dev <クレート名>
 ```
 
-依存関係を変更した場合は、`pyproject.toml`と`uv.lock`の両方をコミットしてください。
+依存関係を変更した場合は、`Cargo.toml`と`Cargo.lock`の両方をコミットしてください。
 
 ## 認証情報とセキュリティ
 
