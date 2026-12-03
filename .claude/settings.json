@@ -4,6 +4,7 @@
     "allow": [
       "Bash(bash scripts/setup.sh)",
       "Bash(bash scripts/check.sh)",
+      "Bash(bash scripts/issue-status.sh)",
       "Bash(cargo fetch --locked)",
       "Bash(cargo fmt --check)",
       "Bash(cargo clippy --all-targets --locked -- -D warnings)",
@@ -19,9 +20,6 @@
       "Bash(gh pr view *)"
     ],
     "ask": [
-      "Bash(git commit *)",
-      "Bash(git push *)",
-      "Bash(gh pr create *)",
       "Bash(git reset *)",
       "Bash(git clean *)",
       "Bash(rm *)"

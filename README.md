@@ -15,6 +15,7 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
 - 仕様からPRまでの流れを支える`/spec`・`/plan-issues`・`/implement-issue`スキルと、レビュー用サブエージェント（`spec-reviewer`・`quality-reviewer`）
+- オープンなIssueを依存関係の順に、Issueごとに新しいクラウドセッションで自動実装させる`/run-issues`スキルと、着手順を求める`scripts/issue-status.sh`
 - Issue・PRのひな形と、仕様書・用語集・設計判断の記録の置き場所
 
 ## Rustを前提とした構成
@@ -47,8 +48,10 @@ project-template/
 │   │   │   └── SKILL.md      # /spec：仕様インタビュー
 │   │   ├── plan-issues/
 │   │   │   └── SKILL.md      # /plan-issues：仕様をマイルストーンとIssueに分ける
-│   │   └── implement-issue/
-│   │       └── SKILL.md      # /implement-issue：Issueを実装してPR
+│   │   ├── implement-issue/
+│   │   │   └── SKILL.md      # /implement-issue：Issueを実装してPR
+│   │   └── run-issues/
+│   │       └── SKILL.md      # /run-issues：Issueをまとめて自動実装させる指揮役
 │   └── agents/
 │       ├── spec-reviewer.md     # 仕様との食い違いを探すレビュー役
 │       └── quality-reviewer.md  # CLAUDE.mdのルール違反を探すレビュー役
@@ -68,14 +71,18 @@ project-template/
 ├── docs/
 │   ├── product.md            # コンセプトと用語集
 │   └── decisions/
-│       └── 0000-template.md  # 設計判断の記録のひな形
+│       ├── 0000-template.md  # 設計判断の記録のひな形
+│       └── 0001-issue-automation.md  # Issueの自動実装の方式
 │
 ├── specs/
 │   └── README.md             # 仕様書の書き方とひな形
 │
 ├── scripts/
 │   ├── setup.sh              # クラウド環境共通の初期設定
-│   └── check.sh              # フォーマット・Lint・テストの一括実行
+│   ├── check.sh              # フォーマット・Lint・テストの一括実行
+│   ├── issue-status.sh       # Issueの着手順と状態の表示
+│   └── tests/
+│       └── issue-status/     # issue-status.sh のテスト（GitHubに接続しない）
 │
 ├── src/
 │   ├── main.rs               # サンプルCLIの起動処理
@@ -154,6 +161,18 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
 同じ指摘を2回したら、`CLAUDE.md`・テスト・hookのどれかに追加して仕組みで防ぎます。
 
+### Issueをまとめて自動で進める
+
+Issueが複数あるときは、手順4を1つずつ頼む代わりに、`/run-issues`でまとめて進められます。
+
+1. `main`にブランチ保護（PR必須、CI成功必須）を設定します。手順は[開発ガイドの「1-5 mainブランチの守り方を決める」](DEVELOPMENT_GUIDE.md#1-5-mainブランチの守り方を決める)にあります。
+2. Claude Codeのクラウドセッションを権限モード「Auto」で開き、`/run-issues`と入力します。対象を絞るときは`/run-issues M1`のように書きます。
+3. このセッション（指揮役）が、Issueの「着手の条件」から着手順を決め、Issueごとに新しいセッションを起動して実装させます。同時に進めるのは2件までです。
+4. あなたは、指揮役に届く仕様の質問に答え、できたPRを確認してマージします。マージすると、次のIssueが始まります。
+5. 止めるときは、指揮役に「止めて」と伝えます。
+
+詳しい使い方は[開発ガイドの「Issueをまとめて自動で進める」](DEVELOPMENT_GUIDE.md#issueをまとめて自動で進める)に、この方式を選んだ理由は`docs/decisions/0001-issue-automation.md`にあります。
+
 ## 主なコマンド
 
 | 操作 | コマンド |
@@ -161,6 +180,7 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 | 依存関係のセットアップ | `bash scripts/setup.sh` |
 | サンプルCLIの実行 | `cargo run --quiet --locked` |
 | 全チェックの一括実行 | `bash scripts/check.sh` |
+| Issueの着手順と状態の確認 | `bash scripts/issue-status.sh` |
 | テストの実行 | `cargo test --locked` |
 | 1ファイルだけテスト | `cargo test --test greet` |
 | フォーマットの確認 | `cargo fmt --check` |
