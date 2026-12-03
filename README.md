@@ -25,8 +25,8 @@ Python（uv・Ruff・pytest）を前提にしていた以前の版は、`python-
 - Rustのバージョンは`rust-toolchain.toml`で固定しています（1.100.1）。上げるときは`.devcontainer/devcontainer.json`のバージョンも合わせて直します。
 - 外部クレートは無しから始め、必要性を説明できるものだけを追加します。
 - 入口を`src/main.rs`、本体を`src/lib.rs`に分け、テストは公開APIを通して`tests/`に書きます。
-- サンプルはCLIです。Webサーバーなど画面を持たせる方法は、必要になったときに`docs/decisions/`に記録して決めます。Webサーバーにするときの注意は、[開発ガイド](DEVELOPMENT_GUIDE.md)の「4-3 動作確認を自動チェックに含める」にあります。
-- Stop hookは`src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`の変更を対象にします。`examples/`も含めるのは、Lint（`cargo clippy --all-targets`）が`examples/`もチェックするためです。
+- サンプルはCLIです。Webサーバーなど画面を持たせる方法は、必要になったときに`docs/decisions/`に記録して決めます。Webサーバーにするときの注意は、[開発ガイドの「4-3 動作確認を自動チェックに含める」](DEVELOPMENT_GUIDE.md#4-3-動作確認を自動チェックに含める)にあります。
+- 作業終了前の自動チェック（Stop hook）は、Rustのコードや設定ファイルに未コミットの変更があるときだけ動きます。対象の一覧は[開発ガイドの「1-3 権限と『終了前チェック』を確認する」](DEVELOPMENT_GUIDE.md#1-3-権限と終了前チェックを確認する)にあります。
 - 2コアのCodespacesでビルドが遅すぎると感じたら、4コアへの変更か、ビルドをClaude Codeのクラウドセッションに任せる運用を検討します。
 
 ## リポジトリ構成
@@ -93,7 +93,7 @@ project-template/
 
 ## クイックスタート：Codespaces
 
-1. このディレクトリの内容をGitHubの**非公開（Private）**リポジトリへpushします。
+1. このリポジトリを元に、GitHubに**非公開（Private）**リポジトリを作ります。**Use this template**ボタンを使う方法は、[開発ガイドの「0-1 自分用のリポジトリを作る」](DEVELOPMENT_GUIDE.md#0-1-自分用のリポジトリを作る)にあります。
 2. GitHubで **Code > Codespaces > Create codespace** を選択します。
 3. コア時間に応じた料金を抑えるため、最小の2コア構成を選びます。
 4. 作成したCodespaceをデスクトップ版VS Codeまたはブラウザで開きます。
@@ -113,6 +113,8 @@ bash scripts/check.sh
 Rustは初回のビルドに時間がかかります。2回目以降は変更した部分だけをビルドするので速くなります。
 依存関係を再現できるよう、`Cargo.lock`はGitにコミットしてください。
 
+動作を確認したら、サンプル名の`my-project`を自分のプロジェクト名に変えます。手順は[開発ガイドの「0-4 プロジェクト名を変える」](DEVELOPMENT_GUIDE.md#0-4-プロジェクト名を変える)にあります。
+
 ## AIによる開発：Codespaces内のClaude Code
 
 Claude Codeは、Anthropic公式のDev Container Featureによって導入されます。
@@ -124,6 +126,17 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 > サンプルプログラムにコマンドライン引数`--name`を追加してください。
 > テストも追加し、`/verify`を実行したうえで、変更内容を説明してください。
 > コミットやpushは行わないでください。
+
+## AIによる開発：Claude Codeのクラウドセッション
+
+対象のClaudeプランでは、https://claude.ai/code を開き、GitHubを接続してこのリポジトリを選択します。
+クラウドセッションは独自のVMを使用し、**`.devcontainer/devcontainer.json`は実行しません**。
+代わりに、このリポジトリだけを選んで始めたセッションでは、`.claude/settings.json`の`SessionStart` hookが開始時に`bash scripts/setup.sh`を実行します。
+Claude Projectのスレッドなど、hookが動かない場合は、テストの前に`bash scripts/setup.sh`を実行するようClaudeに頼んでください。
+設定の詳細は、[Claude Code on the webの公式ドキュメント](https://code.claude.com/docs/en/claude-code-on-the-web)を参照してください。
+
+クラウドセッションはCodespaceを停止している間も作業を継続できます。
+ただし、Claudeの契約プランの利用上限は適用されます。マージ前には変更内容を確認してください。
 
 ## 仕様からPRまでの流れ
 
@@ -141,18 +154,6 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 
 1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
 同じ指摘を2回したら、`CLAUDE.md`・テスト・hookのどれかに追加して仕組みで防ぎます。
-
-## AIによる開発：Claude Codeのクラウドセッション
-
-対象のClaudeプランでは、https://claude.ai/code を開き、GitHubを接続してこのリポジトリを選択します。
-クラウドセッションは独自のVMを使用し、**`.devcontainer/devcontainer.json`は実行しません**。
-リポジトリに定義したClaudeの`SessionStart`フックは、Projectのスレッド外で行う
-単一リポジトリのクラウドセッションにおいて、`scripts/setup.sh`を実行します。
-フックが動作しない場合（例：Claude Project内のクラウドスレッド）は、
-テスト前に`bash scripts/setup.sh`を実行するようClaudeに依頼してください。
-
-クラウドセッションはCodespaceを停止している間も作業を継続できます。
-ただし、Claudeの契約プランの利用上限は適用されます。マージ前には変更内容を確認してください。
 
 ## 主なコマンド
 
@@ -183,7 +184,7 @@ cargo add --dev <クレート名>
 - Claude Codeへのログインには`claude`コマンドを使用します。契約プランでのログインが利用できる場合、Anthropic APIキーは不要です。
 - Claudeのサブスクリプション契約には、APIキーを用いるGitHub Actionsの実行料金が自動的に含まれるわけではありません。この雛形には有料のClaude Actionsを含めていません。
 - Claude Codeの権限ルールは操作を制御する助けになりますが、ファイルシステム全体の隔離や秘密情報の流出防止を保証するものではありません。認証情報はリポジトリの外で管理し、権限を最小限にしたトークンを使用してください。
-- クラウドのProjectスレッドでは、リポジトリのフックや権限設定の一部が適用されない場合があります。Claude Codeのクラウドセッション設定に関する公式ドキュメントを確認してください。
+- クラウドのProjectスレッドでは、リポジトリのhookや権限設定の一部が適用されない場合があります。クラウドセッションの設定は、[公式ドキュメント](https://code.claude.com/docs/en/claude-code-on-the-web)で確認してください。
 
 ## Codespacesの費用を抑える方法
 
