@@ -1,6 +1,6 @@
 # 開発ガイド：このテンプレートとClaude Codeで開発を進める
 
-このガイドは、このリポジトリを土台にして、Claude Codeと一緒にPythonのプログラムを作るための手順書です。
+このガイドは、このリポジトリを土台にして、Claude Codeと一緒にRustのプログラムを作るための手順書です。
 コードをほとんど書かない人でも進められるように、役割分担と、そのまま使える指示文（プロンプト）をまとめています。
 
 あなたは「決める・確認する・マージする」、Claudeは「書く・テストする・直す」を担当します。
@@ -61,8 +61,9 @@ project-template/
 ├── CLAUDE.md                 # Claudeが毎回読む指示（短く保つ）
 ├── README.md                 # 概要とクイックスタート
 ├── DEVELOPMENT_GUIDE.md      # このガイド
-├── pyproject.toml            # Pythonの依存関係・品質設定
-├── uv.lock                   # 依存関係のバージョン固定
+├── Cargo.toml                # Rustのパッケージ設定と依存関係
+├── Cargo.lock                # 依存関係のバージョン固定
+├── rust-toolchain.toml       # Rustのバージョン固定
 ├── .claude/
 │   ├── settings.json         # 権限設定とhooks
 │   ├── hooks/
@@ -84,7 +85,7 @@ project-template/
 ├── scripts/
 │   ├── setup.sh              # 環境の準備
 │   └── check.sh              # フォーマット・Lint・テスト・動作確認の一括実行
-├── src/my_project/           # プログラム本体
+├── src/                      # プログラム本体（main.rsが入口、lib.rsが本体）
 └── tests/                    # テスト
 ```
 
@@ -124,7 +125,7 @@ Codespacesは起動している時間に応じて料金がかかります。使�
 Claudeに次のように頼むか、Codespacesのターミナルで実行します。
 
 ```bash
-uv run my-project
+cargo run --quiet --locked
 ```
 
 ```bash
@@ -132,6 +133,7 @@ bash scripts/check.sh
 ```
 
 `Hello, Codespaces!`と表示され、`すべてのチェックが成功しました。`で終われば準備完了です。
+Rustは初回のビルドに時間がかかります。2回目以降は変更した部分だけをビルドするので速くなります。
 
 ### 0-4 プロジェクト名を変える
 
@@ -139,9 +141,10 @@ bash scripts/check.sh
 
 ```text
 プロジェクト名を my-project から <新しい名前> に変えて。
-pyproject.toml、src/ のパッケージ名、テストのimport、scripts/check.sh、
-.claude/settings.json の許可コマンド、.vscode/tasks.json、.devcontainer/devcontainer.json、
-CLAUDE.md、README.md、DEVELOPMENT_GUIDE.md の記述を漏れなく直して。
+Cargo.toml のパッケージ名、src/ とテストの use 文（my_project）を中心に、
+リポジトリ全体で my-project と my_project を検索して、
+.devcontainer/devcontainer.json、CLAUDE.md、README.md、DEVELOPMENT_GUIDE.md などの記述も漏れなく直して。
+Cargo.lock は手で直さず、cargo のコマンドで更新して。
 最後に bash scripts/check.sh を実行して結果を見せて。コミットはまだしないで。
 ```
 
@@ -154,7 +157,7 @@ CLAUDE.md、README.md、DEVELOPMENT_GUIDE.md の記述を漏れなく直して�
 ### Step 0 の完了条件
 
 - [ ] 自分用の非公開リポジトリがある
-- [ ] `uv run my-project`（名前を変えた場合は新しい名前）が動く
+- [ ] `cargo run --quiet --locked` が動く
 - [ ] `bash scripts/check.sh` がすべて成功する
 
 ## Step 1 土台を確認する
@@ -165,16 +168,17 @@ Claudeが自分の作業を自分で検証できる仕組みは、このテン�
 ### 1-1 技術構成を決めて記録する
 
 作りたいものに合わせて、追加で必要なライブラリや構成をClaudeに比較させます。
+開発言語はRustに決めてあります（README.mdの「Rustを前提とした構成」）。それ以外に必要なものを、ここで決めます。
 
 ```text
 <作りたいもの>をこのリポジトリで作りたい。
 私はコードをほとんど書かないので、Claudeが自分で検証しやすい構成を提案して。
-条件：Python標準ライブラリを優先する。中心となる処理は、ファイル・ネットワーク・現在時刻・乱数に直接依存させない。
+条件：Rust標準ライブラリを優先する。中心となる処理は、ファイル・ネットワーク・現在時刻・乱数に直接依存させない。
 候補を2つ比べて、おすすめを docs/decisions/0001-tech-stack.md に
-docs/decisions/0000-template.md の形式で書いて。まだ実装はしないで。
+docs/decisions/0000-template.md の形式で、状態「提案」として書いて。まだ実装はしないで。
 ```
 
-比較表を読んで、分からない言葉があれば質問します。決めたら「0001のおすすめで進めて」と伝えます。
+比較表を読んで、分からない言葉があれば質問します。決めたら「0001のおすすめで進めて」と伝えます。Claudeが記録の状態を「決定」に変えます。
 
 ### 1-2 CLAUDE.md を確認する
 
@@ -199,7 +203,7 @@ docs/decisions/0001-tech-stack.md の決定に合わせて、CLAUDE.md に守ら
 | 禁止 | `.env`と`secrets/`の読み取り、force push |
 
 また、作業を終える前に必ず走るチェック（Stop hook）を設定しています。
-`src/`・`tests/`・`pyproject.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したらClaudeは作業を終えられません。
+`src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したらClaudeは作業を終えられません。
 
 hookが動くことを、一度だけ確かめます。
 
@@ -214,7 +218,8 @@ hookに止められることを確認したら、そのテストを消して、b
 `.github/workflows/ci.yml`は、`main`へのpush、PRの作成・更新、手動実行（Actions → CI → Run workflow）で動き、`scripts/check.sh`を実行します。
 GitHubの Actions タブで、緑のチェックが付いていることを確認します。
 
-- 部品（action）のバージョンは、`astral-sh/setup-uv@v10.4.0`のように完全なバージョンで指定しています。setup-uvはv8.0.0以降、`@v10`のような短いタグを公開していないためです。
+- Rustのバージョンは`rust-toolchain.toml`で固定しているので、CIも手元と同じバージョンで動きます。
+- ビルド結果は`Swatinem/rust-cache@v2`でキャッシュし、2回目以降のCIを速くしています。
 
 ### 1-5 mainブランチの守り方を決める
 
@@ -302,17 +307,21 @@ Claudeは次の順に進めます。
 
 テストは、たとえば次のような形になります。あなたが見るのは「テストの説明」「入力」「期待する結果」の3つだけです。
 
-```python
-def test_sum_by_category() -> None:
-    """カテゴリごとに金額を合計する。"""
-    csv_text = """\
+```rust
+/// カテゴリごとに金額を合計する。
+#[test]
+fn sum_by_category_totals_amounts() {
+    let csv_text = "\
 日付,カテゴリ,金額
 2026-12-01,食費,1200
 2026-12-02,食費,800
 2026-12-02,交通費,500
-"""
-    transactions = parse_csv(csv_text)
-    assert sum_by_category(transactions) == {"食費": 2000, "交通費": 500}
+";
+    let transactions = parse_csv(csv_text);
+    let totals = sum_by_category(&transactions);
+    assert_eq!(totals["食費"], 2000);
+    assert_eq!(totals["交通費"], 500);
+}
 ```
 
 1つのIssueごとに新しいセッションを開くと、前の会話に引きずられず正確に作業できます。
@@ -368,13 +377,13 @@ M2では、M1で作った処理に入口（コマンドライン、画面、API�
 
 ```text
 使いながら調整したい値を、コードに直接書かずに1か所にまとめて。
-置き場所と形式は、Python標準ライブラリで読める方法から提案して。
+置き場所と形式は、外部クレートをできるだけ増やさない方法から提案して。
 決めた置き場所は CLAUDE.md のルールに1行で追記して。
 ```
 
 ### 4-3 動作確認を自動チェックに含める
 
-`scripts/check.sh`は最後に`uv run my-project`を実行して、プログラムが起動することを確かめています。
+`scripts/check.sh`は最後に`cargo run --quiet --locked`を実行して、プログラムが起動することを確かめています。
 入口を作ったら、代表的な使い方で動くことも確かめるように直させます。
 
 ```text
@@ -383,6 +392,11 @@ scripts/check.sh の動作確認を、代表的な使い方1つで正しい結�
 ```
 
 画面のあるWebアプリにする場合、Codespacesではポート8000の転送を設定済みです。画面の自動テストが必要になったら、そのときに技術構成の記録（`docs/decisions/`）を追加して決めます。
+
+Webサーバーにすると`cargo run --quiet --locked`が止まらなくなるので、次の2つも直させます。
+
+- `scripts/check.sh`のスモークテストを、サーバーを空いているポートで起動し、トップページがHTTP 200を返すことを確かめてから止める形にする。
+- `.claude/settings.json`の許可コマンドから`cargo run --quiet --locked`を外す。許可したままだと、Claudeが確認なしでサーバーを起動し、時間切れまで待ってしまう。
 
 ### 4-4 使ってみてコメントする
 
@@ -479,7 +493,7 @@ APIキーなどの秘密情報が必要になったら、次のように扱い�
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | Claudeが作業を終えられない | Stop hookで`scripts/check.sh`が失敗している | 表示されたエラーの原因を直させる。直せないときは会話からClaudeを止める |
-| `uv`が見つからない | 環境の準備が済んでいない | `bash scripts/setup.sh`を実行する（Claude ProjectのスレッドではSessionStart hookが動かないことがある） |
+| `cargo`が見つからない | 環境の準備が済んでいない | `bash scripts/setup.sh`を実行する（Claude ProjectのスレッドではSessionStart hookが動かないことがある） |
 | CIが`startup_failure`で始まらない、または「account payments have failed」「account is locked due to a billing issue」と出る | GitHubアカウントの支払いの問題 | Settings → Billing and licensing で支払い方法と未払いの請求を確認する |
 | CIで「Unable to resolve action ... unable to find version」と出る | 部品（action）のバージョン指定が存在しない | `ci.yml`のバージョンを、実在する完全なバージョンに直させる |
 | 支払いを直しても、失敗したCIを再実行できない | 起動前に止まった実行は再試行できない | Actions → CI → Run workflow で新しく実行する |

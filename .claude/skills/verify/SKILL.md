@@ -10,7 +10,7 @@ description: 実装完了を報告する前、またはコミットを準備す�
 2. `bash scripts/check.sh`（フォーマット確認・Lint・テスト・CLIのスモークテストをまとめて実行）
 
 チェックが失敗した場合は根本原因を修正し、`bash scripts/check.sh`を再実行する。
-個別に確認したいときは、`uv run pytest tests/test_main.py -q`のように対象を絞って実行してよい。
+個別に確認したいときは、`cargo test --test greet`（`tests/greet.rs`だけ）や`cargo test <テスト名>`のように対象を絞って実行してよい。
 失敗を隠すためだけにテストを緩めてはならない。
 実行したチェック、成功した項目、残っているリスクを報告する。
 ユーザーの明示的な承認なしにコミット、push、Pull Requestの作成を行わない。

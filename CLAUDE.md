@@ -8,8 +8,9 @@
 - 信頼できる正本はGitHubリポジトリとする。
 - クラウド上での編集にはGitHub Codespaces + VS Codeを使用する。
 - AIによる開発にはClaude Code CLIまたはClaude Codeのクラウドセッションを使用する。
-- Python 3.12はuvで管理する。将来必要に応じてNode.js 24も利用できる。
-- 依存関係が不足している場合は`bash scripts/setup.sh`を実行する。初回セットアップで生成された`uv.lock`はGitにコミットする。
+- Rustはrustupで管理し、バージョンは`rust-toolchain.toml`で固定する。将来必要に応じてNode.js 24も利用できる。
+- Rustのバージョンを上げるときは、`rust-toolchain.toml`と`.devcontainer/devcontainer.json`の両方を直す。
+- 依存関係が不足している場合は`bash scripts/setup.sh`を実行する。`Cargo.lock`はGitにコミットする。
 
 ## 実装タスクごとの作業手順
 1. コードを変更する前に、関連ファイルと要件を確認する。
@@ -21,12 +22,15 @@
 
 ## 仕様とGit
 - 仕様は`specs/`、用語の意味は`docs/product.md`の用語集に従う。設計判断は`docs/decisions/`に記録する。
+- Webの実現方法や保存方法など、まだ決めていない技術は、採用前に`docs/decisions/`へ状態「提案」で記録し、ユーザーの承認後に「決定」にする。
 - 仕様にない挙動を足さない。仕様が曖昧なら実装せずに質問する。
 - ブランチ名は`issue-<番号>-<短い英語の説明>`とする。実行環境がブランチ名を指定する場合はそれに従う。
 - PRの説明は`.github/pull_request_template.md`に従い、`Closes #<番号>`と受け入れ条件ごとの確認方法を書く。
 
 ## 品質と安全性
-- Python標準ライブラリを優先し、依存ライブラリは必要性が説明できる場合にのみ追加する。
+- Rust標準ライブラリを優先し、外部クレートは必要性が説明できる場合にのみ追加する。
+- `src/main.rs`は起動処理だけにし、処理の本体は`src/lib.rs`側に書く。
+- テストは公開APIを通して`tests/`に書く。非公開の関数を確かめる必要がある場合だけ、同じファイル内の`#[cfg(test)]`に書く。
 - テストは結果が一定で、短時間で実行でき、外部サービスを必要としないものにする。
 - 秘密情報をコードに埋め込まず、認証情報を含むファイルも読み取らない。
 - `.env`ファイル、アクセストークン、クラウドの認証情報をGitにコミットしない。
@@ -37,16 +41,17 @@
 
 ## プロジェクトで使うコマンド
 - セットアップ: `bash scripts/setup.sh`
-- 実行: `uv run my-project`
+- 実行: `cargo run --quiet --locked`
 - まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スモークテスト）
-- フォーマット確認: `uv run ruff format --check .`
-- Lint: `uv run ruff check .`
-- テスト: `uv run pytest -q`
-- 1ファイルだけテスト: `uv run pytest tests/test_main.py -q`
-- `src/`・`tests/`・`pyproject.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
+- チェックを追加・変更するときは`scripts/check.sh`を直す。CIとStop hookも同じスクリプトを実行するので、個別に書き足さない。
+- フォーマット: `cargo fmt`（確認だけなら`cargo fmt --check`）
+- Lint: `cargo clippy --all-targets --locked -- -D warnings`
+- テスト: `cargo test --locked`
+- 1ファイルだけテスト: `cargo test --test greet`（`tests/greet.rs`）
+- `src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
 
 ## 完了条件
 - 要求された動作が実装されている。
 - 関連テストが成功し、Lintとフォーマットのチェックで問題が出ない。
-- 動作やセットアップ方法が変わった場合、ドキュメントを更新している。
+- 動作やセットアップ方法が変わった場合、README.mdなどのドキュメントを更新している。DEVELOPMENT_GUIDE.mdはユーザーに頼まれたときだけ変更する。
 - 最終報告に変更内容の要約と未解決のリスクを含める。

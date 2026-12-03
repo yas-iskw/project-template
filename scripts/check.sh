@@ -5,10 +5,10 @@ set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
 
-if ! command -v uv >/dev/null 2>&1; then
-  echo "uvが見つかりません。先に bash scripts/setup.sh を実行してください。" >&2
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "cargoが見つかりません。先に bash scripts/setup.sh を実行してください。" >&2
   exit 1
 fi
 
@@ -23,10 +23,10 @@ run_step() {
   fi
 }
 
-run_step "フォーマット確認" uv run ruff format --check .
-run_step "Lint" uv run ruff check .
-run_step "テスト" uv run pytest -q
-run_step "スモークテスト" uv run my-project
+run_step "フォーマット確認" cargo fmt --check
+run_step "Lint" cargo clippy --all-targets --locked -- -D warnings
+run_step "テスト" cargo test --locked
+run_step "スモークテスト" cargo run --quiet --locked
 
 if ((${#failed[@]} > 0)); then
   echo "失敗したチェック: ${failed[*]}" >&2

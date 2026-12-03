@@ -1,0 +1,9 @@
+[package]
+name = "my-project"
+version = "0.1.0"
+edition = "2024"
+description = "クラウド優先のClaude Code開発用スターターリポジトリ"
+readme = "README.md"
+publish = false
+
+[dependencies]
