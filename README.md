@@ -14,7 +14,7 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
 - 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
-- 仕様からPRまでの流れを支える`/spec`・`/implement-issue`スキルとレビュー用サブエージェント
+- 仕様からPRまでの流れを支える`/spec`・`/plan-issues`・`/implement-issue`スキルと、レビュー用サブエージェント（`spec-reviewer`・`quality-reviewer`）
 - Issue・PRのひな形と、仕様書・用語集・設計判断の記録の置き場所
 
 ## Rustを前提とした構成
@@ -45,10 +45,13 @@ project-template/
 │   │   │   └── SKILL.md      # /verify：検証手順
 │   │   ├── spec/
 │   │   │   └── SKILL.md      # /spec：仕様インタビュー
+│   │   ├── plan-issues/
+│   │   │   └── SKILL.md      # /plan-issues：仕様をIssueに分ける
 │   │   └── implement-issue/
 │   │       └── SKILL.md      # /implement-issue：Issueを実装してPR
 │   └── agents/
-│       └── spec-reviewer.md  # 仕様との食い違いを探すレビュー役
+│       ├── spec-reviewer.md     # 仕様との食い違いを探すレビュー役
+│       └── quality-reviewer.md  # CLAUDE.mdのルール違反を探すレビュー役
 │
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
@@ -144,12 +147,8 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 
 1. `/spec <決めたい機能>`：Claudeが質問しながら仕様を決め、`specs/`に仕様書を書きます。
 2. 仕様書を読み、受け入れ条件が具体例や数値で書かれているか、「未決事項」が残っていないかを確認します。
-3. Issueを作ります。Claudeに頼む場合の例：
-
-   > specs/ の仕様をもとに、`.github/ISSUE_TEMPLATE/feature.md`の形式でIssueを作って。
-   > 1つのIssueは1日以内に終わる大きさにする。作る前に一覧を表で見せて、私のOKを待って。
-
-4. `/implement-issue <Issue番号>`：Claudeがテストを先に書いて実装し、`spec-reviewer`による確認を経て、承認後にPRを出します。
+3. `/plan-issues <マイルストーン名と範囲>`：Claudeが仕様を1日以内の大きさのIssueに分けた案を表で見せ、承認後にGitHubへIssueを作ります。
+4. `/implement-issue <Issue番号>`：Claudeがテストを先に書いて実装し、`spec-reviewer`（仕様との食い違い）と`quality-reviewer`（`CLAUDE.md`のルール違反）による確認を経て、承認後にPRを出します。バグ報告のIssueでは、再現するテストを先に書きます。
 5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。
 
 1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
