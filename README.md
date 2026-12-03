@@ -46,7 +46,7 @@ project-template/
 │   │   ├── spec/
 │   │   │   └── SKILL.md      # /spec：仕様インタビュー
 │   │   ├── plan-issues/
-│   │   │   └── SKILL.md      # /plan-issues：仕様をIssueに分ける
+│   │   │   └── SKILL.md      # /plan-issues：仕様をマイルストーンとIssueに分ける
 │   │   └── implement-issue/
 │   │       └── SKILL.md      # /implement-issue：Issueを実装してPR
 │   └── agents/
