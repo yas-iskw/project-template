@@ -2,6 +2,8 @@
 # Claude Codeの作業終了時（Stop hook）に実行する検証。
 # src/・tests/・examples/・Cargo.toml・Cargo.lock・rust-toolchain.tomlに未コミットの変更があるときだけ scripts/check.sh を実行し、
 # 失敗した場合は終了コード2でClaudeの終了を止め、エラー内容をClaudeに渡す。
+# examples/ も対象にするのは、Lint（cargo clippy --all-targets）が examples/ もチェックするため。
+# 対象を変えるときは、CLAUDE.md と DEVELOPMENT_GUIDE.md（1-3）の記述も合わせて直す。
 set -uo pipefail
 
 # hookの入力（JSON）は使わないので読み捨てる。
