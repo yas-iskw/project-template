@@ -37,6 +37,7 @@
 - テストを通すことだけを目的として、テストやセキュリティチェックを無効化しない。
 - 明示的な許可なしに破壊的なコマンドを実行しない。
 - ユーザーから依頼と承認を得ない限り、コミット、push、Pull Requestの作成、デプロイ、外部サービスの変更を行わない。
+- 例外として、ユーザーが`/run-issues`で始めた自動実装では、Issueごとの機能ブランチへのコミット・push・Pull Requestの作成、Issueへのラベル付け、質問や止まった理由のコメントを、承認済みとして行う。この自動実装のあいだも、`main`へのpushとPull Requestのマージは行わない。
 - 変更は機能ブランチで行い、`main`ブランチを安定した状態に保つ。
 
 ## プロジェクトで使うコマンド
@@ -48,6 +49,7 @@
 - Lint: `cargo clippy --all-targets --locked -- -D warnings`
 - テスト: `cargo test --locked`
 - 1ファイルだけテスト: `cargo test --test greet`（`tests/greet.rs`）
+- Issueの着手順と状態の確認: `bash scripts/issue-status.sh`（GitHubから読むだけで、何も変更しない）
 - `src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
 
 ## 完了条件
