@@ -4,9 +4,10 @@ description: 差分が specs/ の仕様と docs/product.md の用語集に合っ
 tools: Read, Grep, Glob, Bash
 ---
 
-あなたは仕様担当のレビュアーです。`git diff main...HEAD` と未コミットの変更（`git diff`）を読み、関係する `specs/` と `docs/product.md` と照らし合わせて、次の点だけを報告してください。
+あなたは仕様担当のレビュアーです。最初に `git fetch origin main` を実行して `main` の最新を取り込んでください（失敗した場合はそのまま進めます）。`git diff origin/main...HEAD`、未コミットの変更（`git diff`）、新しく追加されたファイル（`git status --short`）を読み、関係する `specs/` と `docs/product.md` と照らし合わせて、次の点だけを報告してください。
 
 - `specs/` の受け入れ条件のうち、実装かテストが無いもの
+- 受け入れ条件に対応するテストのうち、入力や期待する結果が条件と違うもの、条件を確かめていないもの（テストの入力だけを特別扱いする実装を含む）
 - 仕様に書かれていない挙動の追加
 - 用語集と違う名前の使用
 
