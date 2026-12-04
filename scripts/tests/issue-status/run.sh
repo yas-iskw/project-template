@@ -2,6 +2,7 @@
 # scripts/issue-status.sh のテスト。
 # GitHubには接続せず、gh の代わりに、このフォルダの固定のデータを返す偽のコマンドを使う。
 # 期待する結果は expected.txt にある。issues.json の各Issueのタイトルが、確かめている内容を表す。
+# issues.json は開いているIssueとPRの一覧、blocked_by.json はIssue番号ごとの「先に終えるIssue」。
 set -uo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,18 +17,29 @@ trap 'rm -rf "${work}"' EXIT
 #   fail          どの読み取りも失敗する
 #   fail-issues   Issueの読み取りだけ失敗する
 #   fail-pulls    PRの読み取りだけ失敗する
+#   fail-deps     依存関係の読み取りだけ失敗する
 #   blank         成功で終わるが、何も返さない
+#   blank-deps    依存関係の読み取りだけ、成功で終わるが何も返さない
 cat >"${work}/gh" <<'FAKE'
 #!/usr/bin/env bash
 endpoint="$2"
 page="$(sed -n 's/.*[?&]page=\([0-9]*\).*/\1/p' <<<"${endpoint}")"
 case "${FAKE_GH_MODE}:${endpoint}" in
-  fail:* | fail-issues:*"/issues?"* | fail-pulls:*"/pulls?"*)
+  fail:* | fail-issues:*"/issues?"* | fail-pulls:*"/pulls?"* | fail-deps:*"/dependencies/blocked_by"*)
     echo "HTTP 401: Bad credentials" >&2
     exit 1
     ;;
-  blank:*) ;;
+  blank:* | blank-deps:*"/dependencies/blocked_by"*) ;;
   empty:*) echo '[]' ;;
+  *"/dependencies/blocked_by"*)
+    number="$(sed -n 's#.*/issues/\([0-9]*\)/dependencies/blocked_by.*#\1#p' <<<"${endpoint}")"
+    # 依存関係を読むのは、Issueだけ。PRの番号で呼ばれたら失敗にする。
+    if jq -e --argjson n "${number}" 'any(.[]; .number == $n and .pull_request != null)' "${FIXTURES}/issues.json" >/dev/null; then
+      echo "PRの依存関係を読もうとした: $*" >&2
+      exit 1
+    fi
+    jq --arg n "${number}" '.[$n] // []' "${FIXTURES}/blocked_by.json"
+    ;;
   *"/issues?"*) jq --argjson page "${page}" '.[(($page - 1) * 10):($page * 10)]' "${FIXTURES}/issues.json" ;;
   *"/pulls?"*) jq --argjson page "${page}" '.[(($page - 1) * 10):($page * 10)]' "${FIXTURES}/pulls.json" ;;
   *)
@@ -58,7 +70,7 @@ if [[ "$(run_status empty)" != "オープンなIssueはありません。" ]]; t
 fi
 
 # 3. GitHubから読めないときは、失敗で終わり、状態を表示しない（「Issueが無い」と区別する）。
-for mode in fail fail-issues fail-pulls blank; do
+for mode in fail fail-issues fail-pulls fail-deps blank blank-deps; do
   if output="$(run_status "${mode}" 2>/dev/null)"; then
     echo "失敗: GitHubから読めない（${mode}）のに、成功で終わりました。" >&2
     failed=1
