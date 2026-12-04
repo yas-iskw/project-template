@@ -1,6 +1,6 @@
 ---
 name: run-issues
-description: オープンなIssueを着手の条件の順に、Issueごとに新しいクラウドセッションで自動実装させる。ユーザーが止めるまで続ける
+description: オープンなIssueを依存関係（blocked by）の順に、Issueごとに新しいクラウドセッションで自動実装させる。ユーザーが止めるまで続ける
 argument-hint: "[対象（例：M1、#4 #5）。省略すると、オープンなIssueすべて]"
 disable-model-invocation: true
 ---

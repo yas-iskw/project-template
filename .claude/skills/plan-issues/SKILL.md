@@ -21,14 +21,18 @@ disable-model-invocation: true
    - 1つのIssueは1日以内に終わる大きさにする。
    - 本文は `.github/ISSUE_TEMPLATE/feature.md` の見出しに従う。
    - 受け入れ条件は仕様書から写し、仕様にない条件を足さない。
-   - 「着手の条件」に、先に完了している必要があるIssueを書く。
+   - Issueごとに、先に終える必要があるIssueを決める。本文には書かず、手順7でGitHubの依存関係（blocked by）に設定する。
+   - 本文の「着手の条件」には、Issue以外の条件（例：仕様の変更が `main` にマージされている）だけを書く。なければ「なし」と書く。
    - Issueが10個を超えるときは、マイルストーンを2つに分ける案を示す。
 6. 次のものを表で見せ、ユーザーの承認を待つ。
-   - Issueの案（着手の順番、タイトル、受け入れ条件、着手の条件）
+   - Issueの案（着手の順番、タイトル、受け入れ条件、先に終えるIssue、着手の条件）
    - 新しく作る、または先に足すマイルストーンと、説明を直すマイルストーン（名前、終わったときに確かめられること）
    - 対象の範囲の受け入れ条件のうち、どのIssueにも入っていないもの
    - Issueがすべて閉じているのに、開いたままのマイルストーン（閉じる案として示す）
-7. 承認を得たら、マイルストーンを作成・更新し、閉じる案のマイルストーンを閉じ、着手の順にIssueを作る。「着手の条件」は、作成済みのIssueの番号（`#<番号>`）で書く。Issueにはマイルストーンと `enhancement` ラベルを付け、ひな形の先頭の設定（`---` で囲まれた部分）は本文に入れない。`gh issue create` が使えない環境では `gh api repos/{owner}/{repo}/issues` で作る。マイルストーンは `gh api repos/{owner}/{repo}/milestones` で作成・更新する。更新するときと閉じるときは、タイトルの番号ではなく、GitHubが付けた番号（`number`）で `milestones/<number>` を指す。
+7. 承認を得たら、マイルストーンを作成・更新し、閉じる案のマイルストーンを閉じ、着手の順にIssueを作る。Issueにはマイルストーンと `enhancement` ラベルを付け、ひな形の先頭の設定（`---` で囲まれた部分）は本文に入れない。`gh issue create` が使えない環境では `gh api repos/{owner}/{repo}/issues` で作る。マイルストーンは `gh api repos/{owner}/{repo}/milestones` で作成・更新する。更新するときと閉じるときは、タイトルの番号ではなく、GitHubが付けた番号（`number`）で `milestones/<number>` を指す。
+   - Issueを作ったら、先に終えるIssueを依存関係に設定する：`gh api -X POST repos/{owner}/{repo}/issues/<番号>/dependencies/blocked_by -F issue_id=<先に終えるIssueのid>`
+   - `issue_id` には、Issueの番号ではなく `id` を渡す（Issueを作ったときの応答にある。`gh api repos/{owner}/{repo}/issues/<番号> --jq .id` でも読める）。数値として渡すので、`-f` ではなく `-F` を使う。
+   - 設定した後に、`gh api repos/{owner}/{repo}/issues/<番号>/dependencies/blocked_by --jq 'map(.number)'` で、案のとおりになったことを確かめる。
 8. 作ったIssueの番号とタイトルの一覧を示し、最初に着手できるIssueを伝える。
 
 ## マイルストーンの見直し
@@ -49,7 +53,7 @@ disable-model-invocation: true
    - 間に入れるときや順番を入れ替えるときは、後ろのマイルストーンのタイトルの番号を付け替える。閉じたマイルストーンと、閉じたIssueがあるマイルストーンは、番号を変えず、分けない。
 3. 開いているIssueを直す案を作る。閉じたIssueは変えない。
    - 受け入れ条件が食い違っているものは、本文の受け入れ条件を仕様書から写し直す。仕様にない条件を足さない。
-   - 仕様から無くなったものは、「対応しない」（not planned）として閉じる。その番号を「着手の条件」に書いている開いているIssueがあれば、着手の条件から外す。
+   - 仕様から無くなったものは、「対応しない」（not planned）として閉じる。そのIssueを待っている開いているIssue（`gh api repos/{owner}/{repo}/issues/<番号>/dependencies/blocking` で読む）があれば、依存関係を外す。
    - 範囲が別のマイルストーンに移ったものは、マイルストーンを付け替える。
    - 食い違いを別のIssueが直すことになっているとき（例：言葉の変更を、後のIssueでまとめて行う）は、直す案にせず、そのIssueの番号を示す。
 4. 次のものを表で見せ、ユーザーの承認を待つ。マイルストーンにもIssueにも直すところが無ければ、承認を待たずに、残りの2つを示して手順6に進む。
@@ -57,5 +61,5 @@ disable-model-invocation: true
    - 直すIssue（番号、タイトル、食い違い、直し方。別のIssueが直すものは「直さない」とそのIssueの番号）
    - まだ予定も実装もされていない受け入れ条件（マイルストーンごと）
    - 残っている未決事項（マイルストーンごと。仕様がまだ無いものは「仕様は未作成」）
-5. 承認を得たら、マイルストーンを作成・更新し、閉じる案のマイルストーンを閉じ、Issueを直す。マイルストーンは手順7と同じく `gh api repos/{owner}/{repo}/milestones` で作成・更新する。Issueは `gh issue edit`・`gh issue close --reason "not planned"` で直し、使えない環境では `gh api -X PATCH repos/{owner}/{repo}/issues/<番号>` で直す（閉じるときは `-f state=closed -f state_reason=not_planned`）。
+5. 承認を得たら、マイルストーンを作成・更新し、閉じる案のマイルストーンを閉じ、Issueを直す。マイルストーンは手順7と同じく `gh api repos/{owner}/{repo}/milestones` で作成・更新する。Issueは `gh issue edit`・`gh issue close --reason "not planned"` で直し、使えない環境では `gh api -X PATCH repos/{owner}/{repo}/issues/<番号>` で直す（閉じるときは `-f state=closed -f state_reason=not_planned`）。依存関係は `gh api -X DELETE repos/{owner}/{repo}/issues/<待っているIssueの番号>/dependencies/blocked_by/<閉じるIssueのid>` で外す。
 6. 変えたマイルストーンとIssueの一覧を示す。まだ予定も実装もされていない受け入れ条件があるマイルストーンと、仕様が書かれていてIssueがまだ無い最初のマイルストーンについて、Issueを作るときに実行する `/plan-issues M<番号>` を伝える。未決事項が残っているものは、先に解消するよう伝える。
