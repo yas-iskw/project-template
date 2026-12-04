@@ -1,5 +1,6 @@
 [
 {"number": 5, "author_association": "OWNER", "body": "Closes #12", "head": {"ref": "claude/some-branch"}},
 {"number": 6, "author_association": "OWNER", "body": null, "head": {"ref": "issue-13-add-thing"}},
-{"number": 7, "author_association": "NONE", "body": "Closes #14", "head": {"ref": "patch-1"}}
+{"number": 7, "author_association": "NONE", "body": "Closes #14", "head": {"ref": "patch-1"}},
+{"number": 8, "author_association": "OWNER", "body": null, "head": {"ref": "issue-29-stopped-thing"}}
 ]

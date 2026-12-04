@@ -10,7 +10,8 @@
 #   実装中       ラベル auto-implementing が付いている（自動実装のセッションが作業中）
 #   PR確認待ち   このIssueを閉じるPR（本文の「Closes #番号」か、ブランチ名 issue-<番号>-）が開いている
 #   要確認       先のIssueが、完了せずに閉じられた、または互いに待ち合っている（循環）。
-#                または、ラベル auto-stopped が付いている（自動実装が止まり、人の対応を待っている）
+#                または、ラベル auto-stopped が付いている（自動実装が止まり、人の対応を待っている）。
+#                PRが開いていても、auto-stopped が付いていればこの状態にする（PRを見守るセッションがいないため）
 #   対象外       作成者がリポジトリの所有者・メンバー・共同作業者ではない（自動実装の対象にしない）
 set -euo pipefail
 
@@ -133,8 +134,9 @@ printf '%s\n%s\n%s\n' "${issues}" "${pulls}" "${blocked_by}" | jq -r -s --arg la
   | [$open[]
      | $depth[.id | tostring] as $d
      | (if (.trusted | not) then ["対象外", "作成者が所有者・メンバー・共同作業者ではない"]
-        elif (.prs | length) > 0 then ["PR確認待ち", (.prs | map("PR #\(.)") | join(" "))]
+        elif .stopped and (.prs | length) > 0 then ["要確認", "自動実装が止まっている（理由はIssueのコメント。\(.prs | map("PR #\(.)") | join(" ")) が開いたまま。閉じてからラベル \($stopped_label) を外すと再び対象になる）"]
         elif .stopped then ["要確認", "自動実装が止まっている（理由はIssueのコメント。ラベル \($stopped_label) を外すと再び対象になる）"]
+        elif (.prs | length) > 0 then ["PR確認待ち", (.prs | map("PR #\(.)") | join(" "))]
         elif .working then ["実装中", "-"]
         elif (.abandoned | length) > 0 then ["要確認", "先のIssue \(.abandoned | join(" ")) が完了せずに閉じられている"]
         elif $d == null then ["要確認", "先のIssue \(.pending | map(.ref) | join(" ")) に着手できる見込みがない（循環など）"]
