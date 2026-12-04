@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 1. `specs/` と `docs/product.md` を読む。
 2. GitHubにあるマイルストーン（タイトル、説明、状態）とIssueを、閉じたものも含めて読み、同じ名前のマイルストーンや同じ内容のIssueを作らないようにする。`gh issue list` が使えない環境では `gh api "repos/{owner}/{repo}/issues?state=all&per_page=100&page=1"` で読む（プルリクエストも含まれるので除く。100件あれば、次のページも読む）。マイルストーンは `gh api "repos/{owner}/{repo}/milestones?state=all&per_page=100"` で読む。
-3. 対象のマイルストーンを決める。番号の指定があれば、タイトルがその番号で始まるものを対象にする。指定が無ければ、開いているマイルストーンのうち、Issueがまだ無い最初のものを対象にする。範囲は、マイルストーンの説明に従う。対象がGitHubに無ければ、仕様からマイルストーンの案を作る。
+3. 対象のマイルストーンを決める。番号の指定があれば、タイトルが `M<番号>:` で始まるものを対象にする（`M1` の指定に `M10: …` は含めない）。指定が無ければ、開いているマイルストーンのうち、Issueがまだ無い最初のものを対象にする。範囲は、マイルストーンの説明に従う。対象がGitHubに無ければ、仕様からマイルストーンの案を作る。
    - タイトルは `M<番号>: <短い名前>` の形（例：`M1: 集計の中心となる処理`）にし、説明には「終わったときに確かめられること」を1文で書き、続けて範囲の仕様を `仕様：specs/<ファイル名>` の形で書く（仕様がまだ無いときは「仕様は未作成」）。
    - 1つは1〜2週間（Issue 5〜10個）で終わる大きさにする。個数は決めず、仕様の量に合わせる。
    - 最初のマイルストーンは、最小の使い方1つ分の、入出力を含まない中心となる処理にする。次に、それを実際に使える形にする。その後は、機能のまとまりごとに分ける。
@@ -30,7 +30,7 @@ disable-model-invocation: true
    - 対象の範囲の受け入れ条件のうち、どのIssueにも入っていないもの
    - Issueがすべて閉じているのに、開いたままのマイルストーン（閉じる案として示す）
 7. 承認を得たら、マイルストーンを作成・更新し、閉じる案のマイルストーンを閉じ、着手の順にIssueを作る。Issueにはマイルストーンと `enhancement` ラベルを付け、ひな形の先頭の設定（`---` で囲まれた部分）は本文に入れない。`gh issue create` が使えない環境では `gh api repos/{owner}/{repo}/issues` で作る。マイルストーンは `gh api repos/{owner}/{repo}/milestones` で作成・更新する。更新するときと閉じるときは、タイトルの番号ではなく、GitHubが付けた番号（`number`）で `milestones/<number>` を指す。
-   - Issueを作ったら、先に終えるIssueを依存関係に設定する：`gh api -X POST repos/{owner}/{repo}/issues/<番号>/dependencies/blocked_by -F issue_id=<先に終えるIssueのid>`
+   - Issueを1件作るたびに、次のIssueを作る前に、先に終えるIssueを依存関係に設定する。まとめて後から設定しない（設定する前のIssueは、`/run-issues` から「着手できる」と見えるため）：`gh api -X POST repos/{owner}/{repo}/issues/<番号>/dependencies/blocked_by -F issue_id=<先に終えるIssueのid>`
    - `issue_id` には、Issueの番号ではなく `id` を渡す（Issueを作ったときの応答にある。`gh api repos/{owner}/{repo}/issues/<番号> --jq .id` でも読める）。数値として渡すので、`-f` ではなく `-F` を使う。
    - 設定した後に、`gh api repos/{owner}/{repo}/issues/<番号>/dependencies/blocked_by --jq 'map(.number)'` で、案のとおりになったことを確かめる。
 8. 作ったIssueの番号とタイトルの一覧を示し、最初に着手できるIssueを伝える。
