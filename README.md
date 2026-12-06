@@ -27,7 +27,7 @@ Python（uv・Ruff・pytest）を前提にしていた以前の版は、`python-
 - 外部クレートは無しから始め、必要性を説明できるものだけを追加します。
 - 入口を`src/main.rs`、本体を`src/lib.rs`に分け、テストは公開APIを通して`tests/`に書きます。
 - サンプルはCLIです。Webサーバーなど画面を持たせる方法は、必要になったときに`docs/decisions/`に記録して決めます。Webサーバーにするときの注意は、[開発ガイドの「4-3 動作確認を自動チェックに含める」](DEVELOPMENT_GUIDE.md#4-3-動作確認を自動チェックに含める)にあります。
-- 作業終了前の自動チェック（Stop hook）は、Rustのコードや設定ファイルに未コミットの変更があるときだけ動きます。対象の一覧は[開発ガイドの「1-3 権限と『終了前チェック』を確認する」](DEVELOPMENT_GUIDE.md#1-3-権限と終了前チェックを確認する)にあります。
+- 作業終了前の自動チェック（Stop hook）は、Rustのコード、スクリプト（`scripts/`）、設定ファイルに未コミットの変更があるときだけ動きます。対象の一覧は[開発ガイドの「1-3 権限と『終了前チェック』を確認する」](DEVELOPMENT_GUIDE.md#1-3-権限と終了前チェックを確認する)にあります。
 - 2コアのCodespacesでビルドが遅すぎると感じたら、4コアへの変更か、ビルドをClaude Codeのクラウドセッションに任せる運用を検討します。
 
 ## リポジトリ構成
@@ -72,7 +72,9 @@ project-template/
 │   ├── product.md            # コンセプトと用語集
 │   └── decisions/
 │       ├── 0000-template.md  # 設計判断の記録のひな形
-│       └── 0001-issue-automation.md  # Issueの自動実装の方式
+│       ├── 0001-issue-automation.md  # Issueの自動実装の方式
+│       ├── 0002-issue-dependencies.md  # Issueどうしの依存関係の管理の仕方
+│       └── 0003-auto-session-permissions.md  # 自動実装のセッションの権限
 │
 ├── specs/
 │   └── README.md             # 仕様書の書き方とひな形
@@ -165,13 +167,13 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 
 Issueが複数あるときは、手順4を1つずつ頼む代わりに、`/run-issues`でまとめて進められます。
 
-1. `main`にブランチ保護（PR必須、CI成功必須）を設定します。手順は[開発ガイドの「1-5 mainブランチの守り方を決める」](DEVELOPMENT_GUIDE.md#1-5-mainブランチの守り方を決める)にあります。
+1. `main`の守り方を決めます。ブランチ保護（PR必須、CI成功必須）を使えるリポジトリでは、設定します。使えないリポジトリ（無料プランの非公開リポジトリ）では、`CLAUDE.md`のルール、スキルの手順、`.claude/settings.json`の禁止（`main`を名指ししたpush）で守ることになります。手順と注意は[開発ガイドの「1-5 mainブランチの守り方を決める」](DEVELOPMENT_GUIDE.md#1-5-mainブランチの守り方を決める)にあります。
 2. Claude Codeのクラウドセッションを権限モード「Auto」で開き、`/run-issues`と入力します。対象を絞るときは`/run-issues M1`のように書きます。
 3. このセッション（指揮役）が、Issueの依存関係（blocked by）から着手順を決め、Issueごとに新しいセッションを起動して実装させます。同時に進めるのは2件までです。
 4. あなたは、指揮役に届く仕様の質問に選択肢から選んで答え、できたPRを確認してマージします。PRは、CIの結果が出てから知らされます。GitHubでマージする代わりに、指揮役に「PR #12 をマージして」と頼むこともできます。指揮役は、CIが成功していて、競合が無いときだけマージします。マージすると、次のIssueが始まります。
 5. 止めるときは、指揮役に「止めて」と伝えます。
 
-詳しい使い方は[開発ガイドの「Issueをまとめて自動で進める」](DEVELOPMENT_GUIDE.md#issueをまとめて自動で進める)に、この方式を選んだ理由は`docs/decisions/0001-issue-automation.md`にあります。
+詳しい使い方は[開発ガイドの「Issueをまとめて自動で進める」](DEVELOPMENT_GUIDE.md#issueをまとめて自動で進める)に、この方式を選んだ理由は`docs/decisions/0001-issue-automation.md`に、自動実装のセッションの権限（`main`へのpushの禁止と、削除の確認）を決めた理由は`docs/decisions/0003-auto-session-permissions.md`にあります。
 
 ## 主なコマンド
 

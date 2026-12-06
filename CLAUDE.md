@@ -50,7 +50,7 @@
 - テスト: `cargo test --locked`
 - 1ファイルだけテスト: `cargo test --test greet`（`tests/greet.rs`）
 - Issueの着手順と状態の確認: `bash scripts/issue-status.sh`（GitHubから読むだけで、何も変更しない）
-- `src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
+- `src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
 
 ## 完了条件
 - 要求された動作が実装されている。
