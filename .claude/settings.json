@@ -21,8 +21,7 @@
     ],
     "ask": [
       "Bash(git reset *)",
-      "Bash(git clean *)",
-      "Bash(rm *)"
+      "Bash(git clean *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -30,7 +29,14 @@
       "Read(!./.env.example)",
       "Read(./secrets/**)",
       "Bash(git push --force*)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push * +main)",
+      "Bash(git push * +main *)",
+      "Bash(git push * *:main)",
+      "Bash(git push * *:main *)",
+      "Bash(git push * *refs/heads/main*)"
     ]
   },
   "hooks": {

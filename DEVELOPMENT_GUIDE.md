@@ -144,8 +144,9 @@ Cargo.lock は手で直さず、cargo のコマンドで更新して。
 
 最初の数日は、Claudeが操作の前に確認を求めるモードで、何をしているかを眺めるのがおすすめです。
 流れが分かってきたら、危険な操作だけを止めて残りを自動で進めるモードに切り替えます。
-このリポジトリの設定では、削除と取り消し（`rm`・`git reset`・`git clean`）は実行前に必ず確認が入るようにしています。
+このリポジトリの設定では、取り消し（`git reset`・`git clean`）は実行前に必ず確認が入るようにし、force pushと、`main`を名指ししたpushは禁止しています。
 コミット・push・PR作成は、残りを自動で進めるモード（Auto）では確認なしで進み、それ以外のモードでは確認が入ります（モードによっては扱いが変わることがあるので、切り替えたら一度確かめてください）。
+ファイルの削除（`rm`）の扱いも、モードで変わります（[1-3](#1-3-権限と終了前チェックを確認する)）。
 
 ### Step 0 の完了条件
 
@@ -167,13 +168,13 @@ Claudeが自分の作業を自分で検証できる仕組みは、このテン�
 <作りたいもの>をこのリポジトリで作りたい。
 私はコードをほとんど書かないので、Claudeが自分で検証しやすい構成を提案して。
 条件：Rust標準ライブラリを優先する。中心となる処理は、ファイル・ネットワーク・現在時刻・乱数に直接依存させない。
-候補を2つ比べて、おすすめを docs/decisions/0003-tech-stack.md に
+候補を2つ比べて、おすすめを docs/decisions/0004-tech-stack.md に
 docs/decisions/0000-template.md の形式で、状態「提案」として書いて。まだ実装はしないで。
 ```
 
-番号が`0003`なのは、`0001`にIssueの自動実装の方式（`docs/decisions/0001-issue-automation.md`）、`0002`にIssueの依存関係の記録の仕方（`docs/decisions/0002-issue-dependencies.md`）がすでに記録されているためです。
+番号が`0004`なのは、`0001`にIssueの自動実装の方式（`docs/decisions/0001-issue-automation.md`）、`0002`にIssueの依存関係の記録の仕方（`docs/decisions/0002-issue-dependencies.md`）、`0003`に自動実装のセッションの権限（`docs/decisions/0003-auto-session-permissions.md`）がすでに記録されているためです。
 
-比較表を読んで、分からない言葉があれば質問します。決めたら「0003のおすすめで進めて」と伝えます。Claudeが記録の状態を「決定」に変えます。
+比較表を読んで、分からない言葉があれば質問します。決めたら「0004のおすすめで進めて」と伝えます。Claudeが記録の状態を「決定」に変えます。
 
 ### 1-2 CLAUDE.md を確認する
 
@@ -183,7 +184,7 @@ docs/decisions/0000-template.md の形式で、状態「提案」として書い
 1-1で決めた構成に合わせて、守らせたいことを数行だけ追記させます。
 
 ```text
-docs/decisions/0003-tech-stack.md の決定に合わせて、CLAUDE.md に守らせたいルールを追記して。
+docs/decisions/0004-tech-stack.md の決定に合わせて、CLAUDE.md に守らせたいルールを追記して。
 追記は5行以内にして、既存のルールと重複させないで。
 ```
 
@@ -194,14 +195,24 @@ docs/decisions/0003-tech-stack.md の決定に合わせて、CLAUDE.md に守ら
 | 区分 | 内容 |
 | --- | --- |
 | 確認なしで実行してよい | `scripts/setup.sh`・`scripts/check.sh`・`scripts/issue-status.sh`、依存クレートのダウンロード、フォーマット確認、Lint、テスト、サンプルの実行（`cargo run --quiet --locked`）、`git status`・`git diff`・`git log`・`git fetch`・`git switch`、Issue・PRの閲覧 |
-| 実行前に必ず確認する | `git reset`、`git clean`、`rm` |
-| 禁止 | `.env`と`secrets/`の読み取り、force push |
+| 実行前に必ず確認する | `git reset`、`git clean` |
+| 禁止 | `.env`と`secrets/`の読み取り、force push、`main`を名指ししたpush（`git push origin main`、`git push origin HEAD:main`など） |
 
 `git commit`・`git push`・PRの作成は、どの区分にも入れていません。権限モードに従い、Autoモードでは確認なしで進み、それ以外のモードでは確認が入ります。
 「実行前に必ず確認する」に入れると、`/run-issues`で起動した誰も見ていないセッションが、確認待ちで止まってしまうためです。
 
+ファイルの削除（`rm`）も、同じ理由で、どの区分にも入れていません。このテンプレートを使うリポジトリで、試しに作ったファイルを消すたびに、自動実装のセッションが確認待ちで止まっていたためです（`docs/decisions/0003-auto-session-permissions.md`）。
+削除の扱いは、権限モードで変わります。
+
+- Autoモード：消してよいかをClaude Codeが判断します。止めたときは、理由がClaudeに返ります。続けて何度も止めると、確認に戻ります。
+- 編集を確認なしで進めるモード（Accept edits）：作業中のリポジトリの中のファイルは、確認なしで消します（Claude Codeの公式ドキュメントによります。このテンプレートでは試していません）。
+- 操作の前に確認を求めるモード：確認が入ります。
+
+`main`を名指ししたpushを禁止にしているのは、ブランチ保護を使えないリポジトリでも`main`を守るためです（[1-5](#1-5-mainブランチの守り方を決める)）。
+禁止は、コマンドの書き方で判定します。`main`にいるときの引数なしの`git push`のように、`main`と書かないpushは止められません。
+
 また、作業を終える前に必ず走るチェック（Stop hook）を設定しています。
-`src/`・`tests/`・`examples/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したらClaudeは作業を終えられません。
+`src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したらClaudeは作業を終えられません。
 
 hookが動くことを、一度だけ確かめます。
 
@@ -224,7 +235,7 @@ GitHubの Actions タブで、緑のチェックが付いていることを確�
 `main`は常に動く状態に保ちます。作業はブランチで行い、PRを通して`main`に反映するのが基本です。
 
 - 公開リポジトリ、またはGitHub Pro以上なら、ブランチ保護（PR必須、CI成功必須、force pushと削除の禁止）を設定できます。
-- 無料プランの非公開リポジトリではブランチ保護を使えません。その場合は、`CLAUDE.md`のルールと、Autoモード以外で入るpush前の確認で守ります。
+- 無料プランの非公開リポジトリではブランチ保護を使えません。その場合は、`CLAUDE.md`のルール、`.claude/settings.json`の禁止（force pushと、`main`を名指ししたpush）、Autoモード以外で入るpush前の確認で守ります。
 
 ブランチ保護は、GitHubの画面であなたが設定します。クラウドセッションのClaudeは、リポジトリの設定を変更できません。
 
@@ -238,12 +249,12 @@ GitHubの Actions タブで、緑のチェックが付いていることを確�
    - Block force pushes
 5. Create を押す
 
-`/run-issues`でIssueをまとめて自動で進める（[Issueをまとめて自動で進める](#issueをまとめて自動で進める)）場合は、先にこの設定を済ませます。
-自動実装のセッションはAutoモードで動き、コミットとpushを確認なしで行います。ブランチ保護を使えないリポジトリでは、`main`を守るものが`CLAUDE.md`のルールだけになるので、それを承知のうえで使うかを決めてください。
+`/run-issues`でIssueをまとめて自動で進める（[Issueをまとめて自動で進める](#issueをまとめて自動で進める)）場合は、`main`の守り方がとくに大事になります。ブランチ保護を使えるリポジトリでは、先にこの設定を済ませます。
+自動実装のセッションはAutoモードで動き、コミットとpushを確認なしで行います。ブランチ保護を使えないリポジトリでは、`main`を守るものが、`CLAUDE.md`のルール、スキルの手順、`.claude/settings.json`の禁止だけになります。CIに失敗したPRのマージも、GitHubの側では止められません。それを承知のうえで使うかを決めてください（`docs/decisions/0003-auto-session-permissions.md`）。
 
 ### Step 1 の完了条件
 
-- [ ] `docs/decisions/0003-tech-stack.md` で技術構成を決めた
+- [ ] `docs/decisions/0004-tech-stack.md` で技術構成を決めた
 - [ ] わざと失敗させたテストで、Claudeが終了を止められた
 - [ ] GitHubのActionsでCIが成功している
 
@@ -618,12 +629,13 @@ bash scripts/issue-status.sh
 
 使う前に、次の点を確認します。
 
-- `main`のブランチ保護を設定してあること（[1-5](#1-5-mainブランチの守り方を決める)）。自動実装のセッションは、コミット・push・PR作成を確認なしで行います。
+- `main`の守り方を決めてあること（[1-5](#1-5-mainブランチの守り方を決める)）。自動実装のセッションは、コミット・push・PR作成を確認なしで行います。ブランチ保護が無いリポジトリでは、`/run-issues`が始めるときに「`main`が保護されていない」と知らせます。
 - 先に終えるIssueが、GitHubの依存関係（blocked by）に設定されていること。`/plan-issues`で作ったIssueは、設定済みです。自分で書いたIssueは、Issueの画面の右側の「Relationships」→「Mark as blocked by」で設定するか、Claudeに「#12 を #10 の後にして」と頼みます。本文の「着手の条件」に番号を書いても、着手順には使われません。
 - Issueの数だけセッションが動くので、使用量が増えること。
-- 起動されたセッションが、ファイルの削除などの確認待ちで止まることがあること。指揮役が知らせるので、そのセッションを開いて承認します。
+- 起動されたセッションが、取り消し（`git reset`・`git clean`）などの確認待ちで止まることがあること。指揮役が知らせるので、そのセッションを開いて承認します。
 
 この方式を選んだ理由と、まだ確かめられていない点は、`docs/decisions/0001-issue-automation.md`にあります。
+`main`の守り方と、削除（`rm`）の確認を決め直した理由は、`docs/decisions/0003-auto-session-permissions.md`にあります。
 着手順をGitHubの依存関係から決める理由は、`docs/decisions/0002-issue-dependencies.md`にあります。
 
 ## つまずいたとき
@@ -656,7 +668,7 @@ bash scripts/issue-status.sh
 | `/run-issues`が次のIssueを始めない | 進行中が2件ある、または先のIssueのPRがマージされていない | `bash scripts/issue-status.sh`で状態を見て、PRを確認してマージする |
 | `/run-issues`の表に「要確認」と出る | 先のIssueが、完了せずに閉じられた、または互いに待ち合っている | Issueの画面の右側の「Relationships」で依存関係を直す（Claudeに頼んでもよい） |
 | Issueに`auto-stopped`ラベルが付いた | 自動実装が途中で止まった（チェックを通せない、PRがマージされずに閉じられたなど）。理由はIssueのコメントにある | 原因を取り除き、指揮役に「Issue #<番号> をやり直して」と伝える（ラベルを外すと、再び対象になる） |
-| 自動実装のセッションが動かなくなった | 削除などの確認待ち、または使用量の上限 | そのセッションを開いて承認する。上限のときは、回復してから`/run-issues`を実行し直す |
+| 自動実装のセッションが動かなくなった | 取り消し（`git reset`・`git clean`）などの確認待ち、または使用量の上限 | そのセッションを開いて承認する。上限のときは、回復してから`/run-issues`を実行し直す |
 
 ## 複数人になったら
 
