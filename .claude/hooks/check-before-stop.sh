@@ -4,7 +4,7 @@
 # 失敗した場合は終了コード2でClaudeの終了を止め、エラー内容をClaudeに渡す。
 # examples/ も対象にするのは、Lint（cargo clippy --all-targets）が examples/ もチェックするため。
 # scripts/ も対象にするのは、scripts/check.sh がスクリプトのテスト（scripts/tests/）も実行するため。
-# 対象を変えるときは、CLAUDE.md と DEVELOPMENT_GUIDE.md（1-3）の記述も合わせて直す。
+# 対象を変えるときは、CLAUDE.md、README.md、DEVELOPMENT_GUIDE.md（1-3）の記述も合わせて直す。
 set -uo pipefail
 
 # hookの入力（JSON）は使わないので読み捨てる。

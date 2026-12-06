@@ -1,6 +1,6 @@
 # 0001: Issueの自動実装は、指揮役のセッションとIssueごとのクラウドセッションで行う
 
-- 状態: 決定（`main` の守り方を、`0003-auto-session-permissions.md` で改めた）
+- 状態: 決定（着手順の決め方を `0002-issue-dependencies.md` で、`main` の守り方を `0003-auto-session-permissions.md` で改めた）
 - 日付: 2026-12-03
 
 ## 背景
