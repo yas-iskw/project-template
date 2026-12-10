@@ -212,7 +212,7 @@ docs/decisions/0004-tech-stack.md の決定に合わせて、CLAUDE.md に守ら
 禁止は、コマンドの書き方で判定します。`main`にいるときの引数なしの`git push`のように、`main`と書かないpushは止められません。
 
 また、作業を終える前に必ず走るチェック（Stop hook）を設定しています。
-`src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したらClaudeは作業を終えられません。
+`src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更があるときだけ`scripts/check.sh`を実行し、失敗したら、Claudeは作業を終えずに原因を直します。続けて終了を止めるのは3回までで、その次は失敗したままでも終了を通します（直せない失敗で、作業を終えられなくなるのを防ぐためです）。
 
 hookが動くことを、一度だけ確かめます。
 
@@ -601,7 +601,7 @@ Issueが複数あるときは、1つずつ頼む代わりに、まとめて進�
 このセッションは「指揮役」になり、自分では実装しません。Claudeは次の順に進めます。
 
 1. Issueの依存関係（blocked by）から着手順を決め、表で見せる
-2. 着手できるIssueごとに、新しいクラウドセッションを起動して実装させる（同時に2件まで）
+2. 着手できるIssueごとに、新しいクラウドセッションを起動して実装させる（同時に4件まで）
 3. 起動されたセッションが、テスト・実装・自動チェック・レビュー役の確認を済ませて、PRを作る
 4. あなたがPRをマージすると、次に着手できるIssueのセッションを起動する
 5. あなたが「止めて」と言うか、Issueが無くなるまで続ける
@@ -662,12 +662,12 @@ bash scripts/issue-status.sh
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| Claudeが作業を終えられない | Stop hookで`scripts/check.sh`が失敗している | 表示されたエラーの原因を直させる。直せないときは会話からClaudeを止める |
+| Claudeが作業をなかなか終えない、またはチェックが失敗したまま終わる | Stop hookで`scripts/check.sh`が失敗している | 表示されたエラーの原因を直させる。続けて3回止めると、その次は失敗したままでも終了を通すので、Claudeの報告で、失敗している項目と理由を確かめる |
 | `cargo`が見つからない | 環境の準備が済んでいない | `bash scripts/setup.sh`を実行する（Claude ProjectのスレッドではSessionStart hookが動かないことがある） |
 | CIが`startup_failure`で始まらない、または「account payments have failed」「account is locked due to a billing issue」と出る | GitHubアカウントの支払いの問題 | Settings → Billing and licensing で支払い方法と未払いの請求を確認する |
 | CIで「Unable to resolve action ... unable to find version」と出る | 部品（action）のバージョン指定が存在しない | `ci.yml`のバージョンを、実在する完全なバージョンに直させる |
 | 支払いを直しても、失敗したCIを再実行できない | 起動前に止まった実行は再試行できない | Actions → CI → Run workflow で新しく実行する |
-| `/run-issues`が次のIssueを始めない | 進行中が2件ある、または先のIssueのPRがマージされていない | `bash scripts/issue-status.sh`で状態を見て、PRを確認してマージする |
+| `/run-issues`が次のIssueを始めない | 進行中が4件ある、または先のIssueのPRがマージされていない | `bash scripts/issue-status.sh`で状態を見て、PRを確認してマージする |
 | `/run-issues`の表に「要確認」と出る | 先のIssueが、完了せずに閉じられた、または互いに待ち合っている | Issueの画面の右側の「Relationships」で依存関係を直す（Claudeに頼んでもよい） |
 | Issueに`auto-stopped`ラベルが付いた | 自動実装が途中で止まった（チェックを通せない、PRがマージされずに閉じられたなど）。理由はIssueのコメントにある | 原因を取り除き、指揮役に「Issue #<番号> をやり直して」と伝える（ラベルを外すと、再び対象になる） |
 | 自動実装のセッションが動かなくなった | 取り消し（`git reset`・`git clean`）などの確認待ち、または使用量の上限 | そのセッションを開いて承認する。上限のときは、回復してから`/run-issues`を実行し直す |

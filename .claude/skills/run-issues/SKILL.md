@@ -45,7 +45,7 @@ disable-model-invocation: true
 5. 完了として閉じたIssueに、ラベル `auto-implementing` か `auto-stopped` が残っていれば外す。終わったIssueが、作業中や対応待ちに見えないようにするためにする。PRのマージで閉じたIssueは、完了として閉じた扱いになる。「対応しない」などで閉じたIssueのラベルは、そのままにする。
    - 探す（ラベルごとに）：`gh api "repos/{owner}/{repo}/issues?state=closed&labels=<ラベル名>&per_page=100" --jq '.[] | select(.state_reason == "completed") | .number'`
    - 外す：`gh api -X DELETE repos/{owner}/{repo}/issues/<番号>/labels/<ラベル名>`
-6. 進行中が2件未満なら、対象のうち「着手できる」Issueを表の上から順に選び、2件になるまで子セッションを起動する。
+6. 進行中が上限（「決まり」）より少なければ、対象のうち「着手できる」Issueを表の上から順に選び、上限になるまで子セッションを起動する。
 7. 進行中のIssueがあれば、50分後に自分を起こす予約を1つ置く（`send_later`）。`list_triggers` で自分宛ての予約が残っていれば、足さない。これは、子セッションからの連絡が届かなかった場合の予備にする。
 8. 前回から状態が変わったときだけ、変わった点をユーザーに短く伝える。
 9. 対象のIssueがすべて閉じたら、完了を伝えて終わる。進行中も「着手できる」も無いのにIssueが残っているときは、残っている理由（要確認、対象外、待ち）を伝えて終わる。

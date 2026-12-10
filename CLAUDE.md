@@ -17,7 +17,7 @@
 2. 単純でない作業では、簡潔な作業計画と前提条件を示す。
 3. 受け入れ条件を満たす、必要最小限で一貫した変更を行う。
 4. 動作が変わる場合は、テストを追加または更新する。
-5. 完了を宣言する前に`/verify`スキルを実行する。
+5. Stop hookの対象（下の「プロジェクトで使うコマンド」）を変えたときは、完了を宣言する前に`/verify`スキルを実行する。それ以外（文書だけの変更など）では、実行しなくてよい。
 6. 変更内容、実行したコマンドと結果、残る懸念事項を簡潔に報告する。
 
 ## 仕様とGit
@@ -50,7 +50,7 @@
 - テスト: `cargo test --locked`
 - 1ファイルだけテスト: `cargo test --test greet`（`tests/greet.rs`）
 - Issueの着手順と状態の確認: `bash scripts/issue-status.sh`（GitHubから読むだけで、何も変更しない）
-- `src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。
+- `src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。直せない原因（環境の不具合など）のときは、失敗している項目と理由を報告する。Stop hookが続けて終了を止めるのは3回までで、その次は終了を通す。
 
 ## 完了条件
 - 要求された動作が実装されている。
