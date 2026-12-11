@@ -121,7 +121,11 @@ PRをマージするかどうかは、ユーザーが決める。指揮役は、
 3. 次のどれかに当たるときは、マージせずに、理由をユーザーに伝える。ユーザーがそれでもマージしたいときは、GitHubでマージしてもらう。
    - PRが開いていない（`state` が `open` ではない）。
    - 競合がある（`mergeable` が `false`）。空のときは、GitHubが確かめている途中なので、1をやり直す。
-   - CIが1つも無い、まだ終わっていない（`status` が `completed` ではない）、または結果（`conclusion`）が `success`・`skipped`・`neutral` 以外のものがある。
+   - CIが、まだ終わっていない（`status` が `completed` ではない）、または結果（`conclusion`）が `success`・`skipped`・`neutral` 以外のものがある。
+   - CIが1つも無い。ただし、文書だけのPRでは、CIが動かないので、CIが1つも無くてもマージする（`docs/decisions/0004-ci-runs.md`）。
+     - 文書だけのPRとは、変えたファイルが、すべて `specs/` の下、`docs/` の下、リポジトリ直下の `.md` のどれかであるPRのこと（`.github/workflows/ci.yml` の `paths-ignore` と同じ範囲）。
+     - 確かめ方：`gh api "repos/{owner}/{repo}/pulls/<PR番号>/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty) | select(test("^(specs|docs)/|^[^/]+\\.md$") | not)'` が、成功して、何も表示しない。表示されたファイルは、文書ではない変更である。
+     - 変えたファイルが100個を超えるPR（`gh api repos/{owner}/{repo}/pulls/<PR番号> --jq .changed_files`）は、文書だけのPRとして扱わない。
 4. マージする：`gh api -X PUT repos/{owner}/{repo}/pulls/<PR番号>/merge -f merge_method=merge -f sha=<コミット>`
    - `sha` には、1と2で確かめたコミットを渡す。確かめた後にコミットが増えていたら、マージされずに失敗する。
    - マージの方法は、ユーザーが指定したときだけ変える（`squash`・`rebase`）。

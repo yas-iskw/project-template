@@ -10,7 +10,7 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - Rust、Node.js 24、Claude Codeを利用できるGitHub Codespaces
 - Cargoによる依存関係の管理と、`rust-toolchain.toml`によるRustのバージョン固定（`Cargo.lock`もコミット）
 - 動作確認用の最小限のRust CLIと`cargo test`によるテスト
-- rustfmt・Clippyによるフォーマット・LintチェックとGitHub ActionsのCI
+- rustfmt・Clippyによるフォーマット・LintチェックとGitHub ActionsのCI（文書だけの変更では起動せず、マージ後の`main`では、PRのCIが同じ内容を確かめていればチェックを飛ばします）
 - `CLAUDE.md`、`/verify`スキル、プロジェクト固有のClaude権限設定
 - 全チェックをまとめて実行する`scripts/check.sh`（ローカル、CI、Claudeで共通）
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
@@ -74,7 +74,8 @@ project-template/
 │       ├── 0000-template.md  # 設計判断の記録のひな形
 │       ├── 0001-issue-automation.md  # Issueの自動実装の方式
 │       ├── 0002-issue-dependencies.md  # Issueどうしの依存関係の管理の仕方
-│       └── 0003-auto-session-permissions.md  # 自動実装のセッションの権限
+│       ├── 0003-auto-session-permissions.md  # 自動実装のセッションの権限
+│       └── 0004-ci-runs.md   # CIを動かす回数の減らし方
 │
 ├── specs/
 │   └── README.md             # 仕様書の書き方とひな形
@@ -83,9 +84,11 @@ project-template/
 │   ├── setup.sh              # クラウド環境共通の初期設定
 │   ├── check.sh              # フォーマット・Lint・テストの一括実行
 │   ├── issue-status.sh       # Issueの着手順と状態の表示
+│   ├── ci-already-checked.sh # マージ後の main で、CIのチェックを飛ばしてよいかの判定（CIから使う）
 │   └── tests/
 │       ├── issue-status/     # issue-status.sh のテスト（GitHubに接続しない）
-│       └── check-before-stop/ # 作業終了前の自動チェック（Stop hook）のテスト
+│       ├── check-before-stop/ # 作業終了前の自動チェック（Stop hook）のテスト
+│       └── ci-already-checked/ # ci-already-checked.sh のテスト（GitHubに接続しない）
 │
 ├── src/
 │   ├── main.rs               # サンプルCLIの起動処理
@@ -159,7 +162,7 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 2. 仕様書を読み、受け入れ条件が具体例や数値で書かれているか、「未決事項」が残っていないかを確認します。
 3. `/plan-issues`：Claudeがマイルストーンの分け方と、次のマイルストーンの分のIssue（1つが1日以内の大きさ）の案を表で見せ、承認後にGitHubへ作ります。仕様を足したり変えたりして、既にあるマイルストーンやIssueと合わなくなったときは、先に`/plan-issues 見直し`を実行します。Claudeは、Issueを作らずに、マイルストーンの順番・番号・範囲と、開いているIssueの直し方の案を表で見せ、承認後にGitHubを直します。
 4. `/implement-issue <Issue番号>`：Claudeがテストを先に書いて実装し、`spec-reviewer`（仕様との食い違い）と`quality-reviewer`（`CLAUDE.md`のルール違反）による確認を経て、承認後にPRを出します。バグ報告のIssueでは、再現するテストを先に書きます。
-5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。
+5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。文書だけ（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）を変えたPRでは、CIは動きません。
 
 1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
 同じ指摘を2回したら、`CLAUDE.md`・テスト・hookのどれかに追加して仕組みで防ぎます。
@@ -171,7 +174,7 @@ Issueが複数あるときは、手順4を1つずつ頼む代わりに、`/run-i
 1. `main`の守り方を決めます。ブランチ保護（PR必須、CI成功必須）を使えるリポジトリでは、設定します。使えないリポジトリ（無料プランの非公開リポジトリ）では、`CLAUDE.md`のルール、スキルの手順、`.claude/settings.json`の禁止（`main`を名指ししたpush）で守ることになります。手順と注意は[開発ガイドの「1-5 mainブランチの守り方を決める」](DEVELOPMENT_GUIDE.md#1-5-mainブランチの守り方を決める)にあります。
 2. Claude Codeのクラウドセッションを権限モード「Auto」で開き、`/run-issues`と入力します。対象を絞るときは`/run-issues M1`のように書きます。
 3. このセッション（指揮役）が、Issueの依存関係（blocked by）から着手順を決め、Issueごとに新しいセッションを起動して実装させます。同時に進めるのは4件までです。
-4. あなたは、指揮役に届く仕様の質問に選択肢から選んで答え、できたPRを確認してマージします。PRは、CIの結果が出てから知らされます。GitHubでマージする代わりに、指揮役に「PR #12 をマージして」と頼むこともできます。指揮役は、CIが成功していて、競合が無いときだけマージします。マージすると、次のIssueが始まります。
+4. あなたは、指揮役に届く仕様の質問に選択肢から選んで答え、できたPRを確認してマージします。PRは、CIの結果が出てから知らされます。GitHubでマージする代わりに、指揮役に「PR #12 をマージして」と頼むこともできます。指揮役は、CIが成功していて、競合が無いときだけマージします（CIが動かない、文書だけのPRは、文書だけであることを確かめてマージします）。マージすると、次のIssueが始まります。
 5. 止めるときは、指揮役に「止めて」と伝えます。
 
 詳しい使い方は[開発ガイドの「Issueをまとめて自動で進める」](DEVELOPMENT_GUIDE.md#issueをまとめて自動で進める)に、この方式を選んだ理由は`docs/decisions/0001-issue-automation.md`に、自動実装のセッションの権限（`main`へのpushの禁止と、削除の確認）を決めた理由は`docs/decisions/0003-auto-session-permissions.md`にあります。

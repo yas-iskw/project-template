@@ -1,9 +1,21 @@
 name: CI
 
+# 文書だけの変更（specs/・docs/ の下と、リポジトリ直下の .md）では、起動しない（docs/decisions/0004-ci-runs.md）。
+# Pull Requestでは、Pull Request全体の変更で判断するので、コードを含むPull Requestに文書だけのコミットを足したときは起動する。
+# 対象を変えるときは、push と pull_request の両方と、スキルの同じ記述
+# （.claude/skills/run-issues/SKILL.md の「マージを頼まれたとき」、.claude/skills/implement-issue/SKILL.md の「PRの見守り」）も直す。
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "specs/**"
+      - "docs/**"
+      - "*.md"
   pull_request:
+    paths-ignore:
+      - "specs/**"
+      - "docs/**"
+      - "*.md"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +26,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # main へのpushのときだけ動く。マージしたPull RequestのCIが、同じ内容をすでに確かめていれば、下のチェックを飛ばす
+  # （docs/decisions/0004-ci-runs.md。判定の中身は scripts/ci-already-checked.sh にだけ書く）。
+  already-checked:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.decide.outputs.skip }}
+    steps:
+      - name: リポジトリをチェックアウト
+        uses: actions/checkout@v7
+
+      - name: マージしたPull RequestのCIが、同じ内容を確かめているかを判定
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-already-checked.sh
+
   test:
+    needs: already-checked
+    # 判定が「飛ばす」（skip が true）のときだけ飛ばす。
+    # 判定が動かなかったとき（Pull Request、手動実行）や、判定が失敗したときは、チェックする。
+    if: ${{ !cancelled() && needs.already-checked.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
