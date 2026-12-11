@@ -28,6 +28,7 @@ run_step "Lint" cargo clippy --all-targets --locked -- -D warnings
 run_step "テスト" cargo test --locked
 run_step "スクリプトのテスト（issue-status）" bash scripts/tests/issue-status/run.sh
 run_step "スクリプトのテスト（check-before-stop）" bash scripts/tests/check-before-stop/run.sh
+run_step "スクリプトのテスト（ci-already-checked）" bash scripts/tests/ci-already-checked/run.sh
 run_step "スモークテスト" cargo run --quiet --locked
 
 if ((${#failed[@]} > 0)); then

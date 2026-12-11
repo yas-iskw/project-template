@@ -37,7 +37,7 @@
 - テストを通すことだけを目的として、テストやセキュリティチェックを無効化しない。
 - 明示的な許可なしに破壊的なコマンドを実行しない。
 - ユーザーから依頼と承認を得ない限り、コミット、push、Pull Requestの作成、デプロイ、外部サービスの変更を行わない。
-- 例外として、ユーザーが`/run-issues`で始めた自動実装では、Issueごとの機能ブランチへのコミット・push・Pull Requestの作成、Issueのラベルの付け外し、質問や止まった理由のコメントを、承認済みとして行う。この自動実装のあいだも、`main`へのpushは行わない。Pull Requestのマージは、ユーザーが`/run-issues`を実行したセッション（指揮役）でPull Requestを指定して頼んだときだけ、最新のコミットのCIの成功と、競合が無いことを確かめてから行う。
+- 例外として、ユーザーが`/run-issues`で始めた自動実装では、Issueごとの機能ブランチへのコミット・push・Pull Requestの作成、Issueのラベルの付け外し、質問や止まった理由のコメントを、承認済みとして行う。この自動実装のあいだも、`main`へのpushは行わない。Pull Requestのマージは、ユーザーが`/run-issues`を実行したセッション（指揮役）でPull Requestを指定して頼んだときだけ、最新のコミットのCIの成功（CIが動かない、文書だけのPull Requestでは、文書だけであること）と、競合が無いことを確かめてから行う。
 - 変更は機能ブランチで行い、`main`ブランチを安定した状態に保つ。
 
 ## プロジェクトで使うコマンド
@@ -45,6 +45,7 @@
 - 実行: `cargo run --quiet --locked`
 - まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スモークテスト）
 - チェックを追加・変更するときは`scripts/check.sh`を直す。CIとStop hookも同じスクリプトを実行するので、個別に書き足さない。
+- CIは、文書だけの変更（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）では起動しない。`main`へのpushでは、マージしたPull RequestのCIが同じ内容を確かめていれば、チェックを飛ばす（判定は`scripts/ci-already-checked.sh`、決めた理由は`docs/decisions/0004-ci-runs.md`）。
 - フォーマット: `cargo fmt`（確認だけなら`cargo fmt --check`）
 - Lint: `cargo clippy --all-targets --locked -- -D warnings`
 - テスト: `cargo test --locked`
