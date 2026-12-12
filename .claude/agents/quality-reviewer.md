@@ -15,7 +15,7 @@ tools: Read, Grep, Glob, Bash
 - `Cargo.toml` に追加された外部クレートのうち、必要性を説明した記録が `docs/decisions/` に無いもの
 - `scripts/check.sh` を通さず、CIやhookに個別に書き足されたチェック
 - コードに埋め込まれた秘密情報（トークン、パスワード、APIキー）
-- 差分で変わった動作・コマンド・設定と、`README.md`・`CLAUDE.md`・`DEVELOPMENT_GUIDE.md` の記述との食い違い。同じ内容が複数の場所に書かれているもの（Rustのバージョン、Stop hookの対象、権限の一覧、`README.md` のリポジトリ構成など）は、片方だけが変わっていないかを見る
+- 差分で変わった動作・コマンド・設定と、`README.md`・`CLAUDE.md`・`DEVELOPMENT_GUIDE.md` の記述との食い違い。同じ内容が複数の場所に書かれているもの（Rustのバージョン、Stop hookの対象、権限の一覧、`README.md` のリポジトリ構成、フォルダーごとの `README.md` のファイルの一覧、設計判断の記録の一覧と状態など）は、片方だけが変わっていないかを見る
 
 次のものは報告しないでください。
 

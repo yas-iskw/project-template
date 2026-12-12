@@ -27,6 +27,13 @@
 - ブランチ名は`issue-<番号>-<短い英語の説明>`とする。実行環境がブランチ名を指定する場合はそれに従う。
 - PRの説明は`.github/pull_request_template.md`に従い、`Closes #<番号>`と受け入れ条件ごとの確認方法を書く。
 
+## ドキュメントの書き分け
+- リポジトリ直下の`README.md`には、セットアップ、起動、使い方の流れ、コマンド、設定、使う前に知っておく注意だけを書く。
+- 画面や出力の細かい挙動（文言、並び順、色、大きさ、エラー時の表示）は`specs/`に書き、`README.md`には写さない。利用者の操作や準備が変わるときだけ、使い方の説明に1〜2行で足し、仕様へのリンクを付ける。
+- `README.md`の1つの段落は3文までにする。それより長くなるときは、箇条書きか表にする。
+- `src/`・`tests/`・`docs/decisions/`のファイルを足した・消した・役割を変えたときは、そのフォルダーの`README.md`の一覧を直す。リポジトリ直下の`README.md`の「リポジトリ構成」には、この3つはフォルダーだけを書く。
+- ファイルごとの説明が要るフォルダーを足したときは、そのフォルダーにも`README.md`を作り、上の行と、リポジトリ直下の`README.md`の表に足す。
+
 ## 品質と安全性
 - Rust標準ライブラリを優先し、外部クレートは必要性が説明できる場合にのみ追加する。
 - `src/main.rs`は起動処理だけにし、処理の本体は`src/lib.rs`側に書く。
@@ -45,16 +52,16 @@
 - 実行: `cargo run --quiet --locked`
 - まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スクリプトのテスト・スモークテスト）
 - チェックを追加・変更するときは`scripts/check.sh`を直す。CIとStop hookも同じスクリプトを実行するので、個別に書き足さない。
-- CIは、文書だけの変更（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）では起動しない。`main`へのpushでは、マージしたPull RequestのCIが同じ内容を確かめていれば、チェックを飛ばす（判定は`scripts/ci-already-checked.sh`、決めた理由は`docs/decisions/0004-ci-runs.md`）。
+- CIは、文書だけの変更（`specs/`の下、`docs/`の下、どのフォルダーにあるものでもMarkdown（`.md`）のファイル）では起動しない（`docs/decisions/0006-markdown-only-changes.md`）。`main`へのpushでは、マージしたPull RequestのCIが同じ内容を確かめていれば、チェックを飛ばす（判定は`scripts/ci-already-checked.sh`、決めた理由は`docs/decisions/0004-ci-runs.md`）。
 - フォーマット: `cargo fmt`（確認だけなら`cargo fmt --check`）
 - Lint: `cargo clippy --all-targets --locked -- -D warnings`
 - テスト: `cargo test --locked`
 - 1ファイルだけテスト: `cargo test --test greet`（`tests/greet.rs`）
 - Issueの着手順と状態の確認: `bash scripts/issue-status.sh`（GitHubから読むだけで、何も変更しない）
-- `src/`・`tests/`・`examples/`・`scripts/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。失敗した場合は原因を直す。直せない原因（環境の不具合など）のときは、失敗している項目と理由を報告する。Stop hookが続けて終了を止めるのは3回までで、その次は終了を通す。
+- `src/`・`tests/`・`examples/`・`scripts/`・`.claude/hooks/`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml`に、Markdown（`.md`）のほかの未コミットの変更がある状態で作業を終えると、Stop hookが`scripts/check.sh`を自動実行する。フォルダーごとの`README.md`だけを直したときは、実行しない。失敗した場合は原因を直す。直せない原因（環境の不具合など）のときは、失敗している項目と理由を報告する。Stop hookが続けて終了を止めるのは3回までで、その次は終了を通す。
 
 ## 完了条件
 - 要求された動作が実装されている。
 - 関連テストが成功し、Lintとフォーマットのチェックで問題が出ない。
-- 動作やセットアップ方法が変わった場合、README.mdなどのドキュメントを更新している。DEVELOPMENT_GUIDE.mdはユーザーに頼まれたときだけ変更する。
+- 動作やセットアップ方法が変わった場合、README.mdなどのドキュメントを更新している（書く内容は「ドキュメントの書き分け」に従う）。DEVELOPMENT_GUIDE.mdはユーザーに頼まれたときだけ変更する。
 - 最終報告に変更内容の要約と未解決のリスクを含める。
