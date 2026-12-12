@@ -3,7 +3,8 @@ name: CI
 # 文書だけの変更（specs/・docs/ の下と、リポジトリ直下の .md）では、起動しない（docs/decisions/0004-ci-runs.md）。
 # Pull Requestでは、Pull Request全体の変更で判断するので、コードを含むPull Requestに文書だけのコミットを足したときは起動する。
 # 対象を変えるときは、push と pull_request の両方と、スキルの同じ記述
-# （.claude/skills/run-issues/SKILL.md の「マージを頼まれたとき」、.claude/skills/implement-issue/SKILL.md の「PRの見守り」）も直す。
+# （.claude/skills/run-issues/SKILL.md の「マージを頼まれたとき」、.claude/skills/implement-issue/SKILL.md の「PRの見守り」）と、
+# CLAUDE.md・README.md・DEVELOPMENT_GUIDE.md（1-4）の記述も直す。
 on:
   push:
     branches: [main]
@@ -68,5 +69,5 @@ jobs:
       - name: プロジェクトの依存関係を準備
         run: bash scripts/setup.sh
 
-      - name: フォーマット確認・Lint・テスト・スモークテストを実行
+      - name: まとめてチェック（scripts/check.sh）を実行
         run: bash scripts/check.sh

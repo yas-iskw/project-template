@@ -9,7 +9,7 @@
 # 対象を変えるときは、CLAUDE.md、README.md、DEVELOPMENT_GUIDE.md（1-3）の記述も合わせて直す。
 set -uo pipefail
 
-# 続けて終了を止める回数の上限。変えるときは、CLAUDE.md・README.md の記述と、テスト（scripts/tests/check-before-stop/run.sh）も合わせて直す。
+# 続けて終了を止める回数の上限。変えるときは、CLAUDE.md・README.md・DEVELOPMENT_GUIDE.md（1-3と「つまずいたとき」）の記述と、テスト（scripts/tests/check-before-stop/run.sh）も合わせて直す。
 MAX_BLOCKS=3
 
 # hookの入力（JSON）。このhookに止められて続けている途中のときは、stop_hook_active が true になっている。

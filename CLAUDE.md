@@ -43,7 +43,7 @@
 ## プロジェクトで使うコマンド
 - セットアップ: `bash scripts/setup.sh`
 - 実行: `cargo run --quiet --locked`
-- まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スモークテスト）
+- まとめてチェック: `bash scripts/check.sh`（フォーマット確認・Lint・テスト・スクリプトのテスト・スモークテスト）
 - チェックを追加・変更するときは`scripts/check.sh`を直す。CIとStop hookも同じスクリプトを実行するので、個別に書き足さない。
 - CIは、文書だけの変更（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）では起動しない。`main`へのpushでは、マージしたPull RequestのCIが同じ内容を確かめていれば、チェックを飛ばす（判定は`scripts/ci-already-checked.sh`、決めた理由は`docs/decisions/0004-ci-runs.md`）。
 - フォーマット: `cargo fmt`（確認だけなら`cargo fmt --check`）
