@@ -85,6 +85,33 @@ stop false
 expect "変更が無い" 0 stderr ""
 expect_runs "変更が無い" 0
 
+# 対象のフォルダーの中でも、Markdown（.md）だけの変更では、チェックを実行しない。
+# 既にあるフォルダーの中、新しいフォルダーの中、深いフォルダーの中のどれでも同じ。対象でないフォルダーの変更も、実行しない。
+mkdir -p "${repo}/src" "${repo}/tests/new/deep" "${repo}/docs"
+echo "# test" >"${repo}/src/README.md"
+echo "# test" >"${repo}/tests/new/deep/README.md"
+echo "# test" >"${repo}/scripts/README.md"
+echo "# test" >"${repo}/docs/note.txt"
+stop false
+expect "Markdownだけの変更" 0 stderr ""
+expect_runs "Markdownだけの変更" 0
+
+# Markdownとあわせて、対象のファイルも変えたときは、チェックを実行する。
+echo "// test" >"${repo}/tests/new/deep/test.rs"
+echo "ok" >"${repo}/.git/check-result"
+stop false
+expect "Markdownと対象のファイルの変更" 0 stderr ""
+expect_runs "Markdownと対象のファイルの変更" 1
+rm -rf "${repo}/src" "${repo}/tests" "${repo}/docs" "${repo}/scripts/README.md" "${repo}/.git/check-runs"
+
+# このhook（.claude/hooks/）の変更も、対象にする。scripts/check.sh が、このhookのテストを実行するため。
+mkdir -p "${repo}/.claude/hooks"
+echo "# test" >"${repo}/.claude/hooks/check-before-stop.sh"
+stop false
+expect "hookの変更" 0 stderr ""
+expect_runs "hookの変更" 1
+rm -rf "${repo}/.claude" "${repo}/.git/check-runs"
+
 # ここから先は、対象（Cargo.toml）に未コミットの変更がある。
 echo "# test" >"${repo}/Cargo.toml"
 

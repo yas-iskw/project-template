@@ -1,5 +1,16 @@
 # my-project - クラウド優先のClaude Code開発用雛形
 
+<!--
+このREADMEの書き方（直す前に読む）
+- 書くのは、セットアップ、起動、使い方の流れ、コマンド、設定、使う前に知っておく注意。
+- 画面や出力の細かい挙動（文言、並び順、色、大きさ、エラー時の表示）は specs/ に書き、ここには写さない。
+  使い方の説明には、利用者の操作や準備が変わるときだけ、1〜2行で足し、仕様へのリンクを付ける。
+- 1つの段落は3文まで。それより長くなるときは、箇条書きか表にする。
+- src/・tests/・docs/decisions/ のファイルごとの説明は、そのフォルダーの README.md に書く。
+  このファイルの「リポジトリ構成」には、この3つはフォルダーだけを書く。
+- 決まりは CLAUDE.md の「ドキュメントの書き分け」にある。
+-->
+
 GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成です。
 手元のPCは接続用の端末として使い、コードの編集・ビルド・テストはクラウド上で実行できます。
 
@@ -16,7 +27,7 @@ GitHub Codespaces + VS Code + Claude Codeを使う軽量なスターター構成
 - Claudeが作業を終える前に`scripts/check.sh`を自動実行するStop hook
 - 仕様からPRまでの流れを支える`/spec`・`/plan-issues`・`/implement-issue`スキルと、レビュー用サブエージェント（`spec-reviewer`・`quality-reviewer`）
 - オープンなIssueを依存関係の順に、Issueごとに新しいクラウドセッションで自動実装させる`/run-issues`スキルと、着手順を求める`scripts/issue-status.sh`
-- Issue・PRのひな形と、仕様書・用語集・設計判断の記録の置き場所
+- Issue・PRのひな形と、仕様書・用語集・仕様にしていないアイディア・設計判断の記録の置き場所
 
 ## Rustを前提とした構成
 
@@ -27,7 +38,7 @@ Python（uv・Ruff・pytest）を前提にしていた以前の版は、`python-
 - 外部クレートは無しから始め、必要性を説明できるものだけを追加します。
 - 入口を`src/main.rs`、本体を`src/lib.rs`に分け、テストは公開APIを通して`tests/`に書きます。
 - サンプルはCLIです。Webサーバーなど画面を持たせる方法は、必要になったときに`docs/decisions/`に記録して決めます。Webサーバーにするときの注意は、[開発ガイドの「4-3 動作確認を自動チェックに含める」](DEVELOPMENT_GUIDE.md#4-3-動作確認を自動チェックに含める)にあります。
-- 作業終了前の自動チェック（Stop hook）は、Rustのコード、スクリプト（`scripts/`）、設定ファイルに未コミットの変更があるときだけ動きます。対象の一覧は[開発ガイドの「1-3 権限と『終了前チェック』を確認する」](DEVELOPMENT_GUIDE.md#1-3-権限と終了前チェックを確認する)にあります。チェックが失敗すると、Claudeは作業を終えずに原因を直します。続けて終了を止めるのは3回までで、その次は失敗したままでも終了を通します（直せない失敗で、作業を終えられなくなるのを防ぐためです）。
+- 作業終了前の自動チェック（Stop hook）は、Rustのコード、スクリプト（`scripts/`）、Stop hook（`.claude/hooks/`）、設定ファイルに、Markdown（`.md`）のほかの未コミットの変更があるときだけ動きます。対象の一覧は[開発ガイドの「1-3 権限と『終了前チェック』を確認する」](DEVELOPMENT_GUIDE.md#1-3-権限と終了前チェックを確認する)にあります。チェックが失敗すると、Claudeは作業を終えずに原因を直します。続けて終了を止めるのは3回までで、その次は失敗したままでも終了を通します（直せない失敗で、作業を終えられなくなるのを防ぐためです）。
 - 2コアのCodespacesでビルドが遅すぎると感じたら、4コアへの変更か、ビルドをClaude Codeのクラウドセッションに任せる運用を検討します。
 
 ## リポジトリ構成
@@ -69,13 +80,8 @@ project-template/
 │   └── tasks.json            # テスト等の操作
 │
 ├── docs/
-│   ├── product.md            # コンセプトと用語集
-│   └── decisions/
-│       ├── 0000-template.md  # 設計判断の記録のひな形
-│       ├── 0001-issue-automation.md  # Issueの自動実装の方式
-│       ├── 0002-issue-dependencies.md  # Issueどうしの依存関係の管理の仕方
-│       ├── 0003-auto-session-permissions.md  # 自動実装のセッションの権限
-│       └── 0004-ci-runs.md   # CIを動かす回数の減らし方
+│   ├── product.md            # コンセプト、仕様にしていないアイディア、用語集
+│   └── decisions/            # 設計判断の記録（一覧は docs/decisions/README.md）
 │
 ├── specs/
 │   └── README.md             # 仕様書の書き方とひな形
@@ -90,12 +96,9 @@ project-template/
 │       ├── check-before-stop/ # 作業終了前の自動チェック（Stop hook）のテスト
 │       └── ci-already-checked/ # ci-already-checked.sh のテスト（GitHubに接続しない）
 │
-├── src/
-│   ├── main.rs               # サンプルCLIの起動処理
-│   └── lib.rs                # プログラム本体
+├── src/                      # プログラム本体（一覧は src/README.md）
 │
-├── tests/
-│   └── greet.rs              # サンプルテスト
+├── tests/                    # テスト（一覧は tests/README.md）
 │
 ├── CLAUDE.md                 # AIへの開発指示
 ├── README.md                 # 人間向け利用説明
@@ -106,6 +109,14 @@ project-template/
 ├── .env.example              # 環境変数の雛形
 └── .gitignore                # Git管理対象外の指定
 ```
+
+次のフォルダーのファイルごとの説明は、フォルダーごとのREADMEにあります。
+
+| フォルダー | 一覧 |
+| --- | --- |
+| `src/` | [src/README.md](src/README.md) |
+| `tests/` | [tests/README.md](tests/README.md) |
+| `docs/decisions/` | [docs/decisions/README.md](docs/decisions/README.md)（設計判断の記録の一覧と状態） |
 
 ## クイックスタート：Codespaces
 
@@ -124,10 +135,10 @@ cargo run --quiet --locked
 bash scripts/check.sh
 ```
 
-最初のコマンドでは`Hello, Codespaces!`と表示されます。
-2つ目のコマンドは、フォーマット確認・Lint・テスト・スクリプトのテスト・スモークテストをまとめて実行します。
-Rustは初回のビルドに時間がかかります。2回目以降は変更した部分だけをビルドするので速くなります。
-依存関係を再現できるよう、`Cargo.lock`はGitにコミットしてください。
+- 最初のコマンドでは`Hello, Codespaces!`と表示されます。
+- 2つ目のコマンドは、フォーマット確認・Lint・テスト・スクリプトのテスト・スモークテストをまとめて実行します。
+- Rustは初回のビルドに時間がかかります。2回目以降は変更した部分だけをビルドするので速くなります。
+- 依存関係を再現できるよう、`Cargo.lock`はGitにコミットしてください。
 
 動作を確認したら、サンプル名の`my-project`を自分のプロジェクト名に変えます。手順は[開発ガイドの「0-4 プロジェクト名を変える」](DEVELOPMENT_GUIDE.md#0-4-プロジェクト名を変える)にあります。
 
@@ -146,10 +157,11 @@ VS Code拡張機能`anthropic.claude-code`も設定しています。
 ## AIによる開発：Claude Codeのクラウドセッション
 
 対象のClaudeプランでは、https://claude.ai/code を開き、GitHubを接続してこのリポジトリを選択します。
-クラウドセッションは独自のVMを使用し、**`.devcontainer/devcontainer.json`は実行しません**。
-代わりに、このリポジトリだけを選んで始めたセッションでは、`.claude/settings.json`の`SessionStart` hookが開始時に`bash scripts/setup.sh`を実行します。
-Claude Projectのスレッドなど、hookが動かない場合は、テストの前に`bash scripts/setup.sh`を実行するようClaudeに頼んでください。
-設定の詳細は、[Claude Code on the webの公式ドキュメント](https://code.claude.com/docs/en/claude-code-on-the-web)を参照してください。
+
+- クラウドセッションは独自のVMを使用し、**`.devcontainer/devcontainer.json`は実行しません**。
+- 代わりに、このリポジトリだけを選んで始めたセッションでは、`.claude/settings.json`の`SessionStart` hookが開始時に`bash scripts/setup.sh`を実行します。
+- Claude Projectのスレッドなど、hookが動かない場合は、テストの前に`bash scripts/setup.sh`を実行するようClaudeに頼んでください。
+- 設定の詳細は、[Claude Code on the webの公式ドキュメント](https://code.claude.com/docs/en/claude-code-on-the-web)を参照してください。
 
 クラウドセッションはCodespaceを停止している間も作業を継続できます。
 ただし、Claudeの契約プランの利用上限は適用されます。マージ前には変更内容を確認してください。
@@ -158,11 +170,11 @@ Claude Projectのスレッドなど、hookが動かない場合は、テスト�
 
 機能を追加するときは、次の順番で進めます。
 
-1. `/spec <決めたい機能>`：Claudeが質問しながら仕様を決め、`specs/`に仕様書を書きます。
+1. `/spec <決めたい機能>`：Claudeが質問しながら仕様を決め、`specs/`に仕様書を書きます。「今回は作らないが、後で作りたい」と答えたものは、`docs/product.md`の「仕様にしていないアイディア」に1行で残し、仕様を書いたときに消します。
 2. 仕様書を読み、受け入れ条件が具体例や数値で書かれているか、「未決事項」が残っていないかを確認します。
 3. `/plan-issues`：Claudeがマイルストーンの分け方と、次のマイルストーンの分のIssue（1つが1日以内の大きさ）の案を表で見せ、承認後にGitHubへ作ります。仕様を足したり変えたりして、既にあるマイルストーンやIssueと合わなくなったときは、先に`/plan-issues 見直し`を実行します。Claudeは、Issueを作らずに、マイルストーンの順番・番号・範囲と、開いているIssueの直し方の案を表で見せ、承認後にGitHubを直します。
 4. `/implement-issue <Issue番号>`：Claudeがテストを先に書いて実装し、`spec-reviewer`（仕様との食い違い）と`quality-reviewer`（`CLAUDE.md`のルール違反）による確認を経て、承認後にPRを出します。バグ報告のIssueでは、再現するテストを先に書きます。
-5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。文書だけ（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）を変えたPRでは、CIは動きません。
+5. CIの結果と、PRに書かれた「受け入れ条件の確認」を見て、納得したらマージします。文書だけ（`specs/`の下、`docs/`の下、どのフォルダーにあるものでもMarkdown（`.md`）のファイル）を変えたPRでは、CIは動きません。
 
 1つのIssueごとに新しいセッションで進めると、前の会話に引きずられず正確に作業できます。
 同じ指摘を2回したら、`CLAUDE.md`・テスト・hookのどれかに追加して仕組みで防ぎます。
