@@ -168,13 +168,13 @@ Claudeが自分の作業を自分で検証できる仕組みは、このテン�
 <作りたいもの>をこのリポジトリで作りたい。
 私はコードをほとんど書かないので、Claudeが自分で検証しやすい構成を提案して。
 条件：Rust標準ライブラリを優先する。中心となる処理は、ファイル・ネットワーク・現在時刻・乱数に直接依存させない。
-候補を2つ比べて、おすすめを docs/decisions/0004-tech-stack.md に
+候補を2つ比べて、おすすめを docs/decisions/0005-tech-stack.md に
 docs/decisions/0000-template.md の形式で、状態「提案」として書いて。まだ実装はしないで。
 ```
 
-番号が`0004`なのは、`0001`にIssueの自動実装の方式（`docs/decisions/0001-issue-automation.md`）、`0002`にIssueの依存関係の記録の仕方（`docs/decisions/0002-issue-dependencies.md`）、`0003`に自動実装のセッションの権限（`docs/decisions/0003-auto-session-permissions.md`）がすでに記録されているためです。
+番号が`0005`なのは、`0001`にIssueの自動実装の方式（`docs/decisions/0001-issue-automation.md`）、`0002`にIssueの依存関係の記録の仕方（`docs/decisions/0002-issue-dependencies.md`）、`0003`に自動実装のセッションの権限（`docs/decisions/0003-auto-session-permissions.md`）、`0004`にCIを動かす回数の減らし方（`docs/decisions/0004-ci-runs.md`）がすでに記録されているためです。
 
-比較表を読んで、分からない言葉があれば質問します。決めたら「0004のおすすめで進めて」と伝えます。Claudeが記録の状態を「決定」に変えます。
+比較表を読んで、分からない言葉があれば質問します。決めたら「0005のおすすめで進めて」と伝えます。Claudeが記録の状態を「決定」に変えます。
 
 ### 1-2 CLAUDE.md を確認する
 
@@ -184,7 +184,7 @@ docs/decisions/0000-template.md の形式で、状態「提案」として書い
 1-1で決めた構成に合わせて、守らせたいことを数行だけ追記させます。
 
 ```text
-docs/decisions/0004-tech-stack.md の決定に合わせて、CLAUDE.md に守らせたいルールを追記して。
+docs/decisions/0005-tech-stack.md の決定に合わせて、CLAUDE.md に守らせたいルールを追記して。
 追記は5行以内にして、既存のルールと重複させないで。
 ```
 
@@ -224,7 +224,12 @@ hookに止められることを確認したら、そのテストを消して、b
 
 ### 1-4 CIを確認する
 
-`.github/workflows/ci.yml`は、`main`へのpush、PRの作成・更新、手動実行（Actions → CI → Run workflow）で動き、`scripts/check.sh`を実行します。
+`.github/workflows/ci.yml`は、PRの作成・更新、`main`へのpush、手動実行（Actions → CI → Run workflow）で動き、`scripts/check.sh`を実行します。
+ただし、動かす回数を減らすために、次の2つの場合はチェックを実行しません（決めた理由は`docs/decisions/0004-ci-runs.md`）。
+
+- 文書だけの変更（`specs/`の下、`docs/`の下、リポジトリ直下の`.md`）では、CIが起動しません。文書だけを変えたPRには、CIの結果が付きません。
+- PRをマージしたときの`main`へのpushでは、そのPRのCIが同じ内容を確かめていれば、チェックを飛ばします。Actions タブには、判定のジョブ（`already-checked`）だけが動き、`test`が飛ばされた実行が残ります。判定は`scripts/ci-already-checked.sh`が行い、確かめられなかったときは、チェックを実行します。
+
 GitHubの Actions タブで、緑のチェックが付いていることを確認します。
 
 - Rustのバージョンは`rust-toolchain.toml`で固定しているので、CIも手元と同じバージョンで動きます。
@@ -242,19 +247,24 @@ GitHubの Actions タブで、緑のチェックが付いていることを確�
 1. リポジトリの Settings → Rules → Rulesets で、New ruleset → New branch ruleset を選ぶ
 2. Ruleset Name に名前（例：`protect-main`）を入れ、Enforcement status を Active にする
 3. Target branches の Add target で、Include default branch を選ぶ
-4. 次の4つにチェックを入れる
+4. 次の3つにチェックを入れる
    - Restrict deletions
    - Require a pull request before merging（Required approvals は 0 のまま）
-   - Require status checks to pass（Add checks で `test` を追加する。CIが一度動いた後でないと候補に出ない）
    - Block force pushes
-5. Create を押す
+5. CIの成功を必須にするかを決める（下の「CIの成功を必須にするとき」）。必須にするなら、Require status checks to pass にもチェックを入れ、Add checks で `test` を追加する（CIが一度動いた後でないと候補に出ない）
+6. Create を押す
+
+**CIの成功を必須にするとき**：文書だけを変えたPRではCIが起動しないので（[1-4](#1-4-ciを確認する)）、`test`を必須にすると、文書だけのPRは、必須のチェックが「待ち」のままになり、マージできなくなります。どちらかを選びます。
+
+- 必須にする：`.github/workflows/ci.yml`の`paths-ignore`（2か所）を外して、文書だけの変更でもCIを動かします。CIに失敗したPRのマージを、GitHubの側で止められます。CIを動かす回数は増えます。
+- 必須にしない：文書だけのPRも、そのままマージできます。CIに失敗したPRのマージは、GitHubの側では止められないので、マージの前にCIの結果を自分で見ます。
 
 `/run-issues`でIssueをまとめて自動で進める（[Issueをまとめて自動で進める](#issueをまとめて自動で進める)）場合は、`main`の守り方がとくに大事になります。ブランチ保護を使えるリポジトリでは、先にこの設定を済ませます。
 自動実装のセッションはAutoモードで動き、コミットとpushを確認なしで行います。ブランチ保護を使えないリポジトリでは、`main`を守るものが、`CLAUDE.md`のルール、スキルの手順、`.claude/settings.json`の禁止だけになります。CIに失敗したPRのマージも、GitHubの側では止められません。それを承知のうえで使うかを決めてください（`docs/decisions/0003-auto-session-permissions.md`）。
 
 ### Step 1 の完了条件
 
-- [ ] `docs/decisions/0004-tech-stack.md` で技術構成を決めた
+- [ ] `docs/decisions/0005-tech-stack.md` で技術構成を決めた
 - [ ] わざと失敗させたテストで、Claudeが終了を止められた
 - [ ] GitHubのActionsでCIが成功している
 
@@ -391,7 +401,7 @@ PRができたら、まずPR説明の「受け入れ条件の確認」を読み�
 対応するテストが無い受け入れ条件があれば、それも書いて。
 ```
 
-すべての受け入れ条件にテストがあり、テストの入力と期待値に納得でき、CIが成功していればマージします。
+すべての受け入れ条件にテストがあり、テストの入力と期待値に納得でき、CIが成功していればマージします（文書だけを変えたPRでは、CIは動きません）。
 
 ### 3-3 壊れにくさを確かめる
 
@@ -609,7 +619,7 @@ Issueが複数あるときは、1つずつ頼む代わりに、まとめて進�
 あなたがすることは、次の2つです。
 
 - **仕様の質問に答える**：受け入れ条件が曖昧なときや、実装の途中で仕様が決めていない点が見つかったときは、質問がIssueのコメントに書かれ、指揮役のセッションにも届きます。指揮役のセッションで、`/spec`のときと同じように選択肢から選んで答えると、実装が再開します。選択肢に合うものが無ければ、自由に書いて答えられます。質問が開いているあいだは、指揮役からのほかの知らせ（PRの作成、別のIssueの質問）と、次のIssueの起動が遅れます。後で答えるときは、質問を閉じて、文章で答えます。
-- **PRを確認してマージする**：確認の仕方は[3-2](#3-2-prを確認するコードを読まない)と同じです。PRにコメントを書くと、そのPRを作ったセッションが直します。GitHubでマージするか、指揮役に「PR #12 をマージして」と頼みます。指揮役は、CIが成功していて、競合が無いときだけマージします。頼まれていないPRは、マージしません。
+- **PRを確認してマージする**：確認の仕方は[3-2](#3-2-prを確認するコードを読まない)と同じです。PRにコメントを書くと、そのPRを作ったセッションが直します。GitHubでマージするか、指揮役に「PR #12 をマージして」と頼みます。指揮役は、CIが成功していて、競合が無いときだけマージします（CIが動かない、文書だけのPRは、文書だけであることを確かめてマージします）。頼まれていないPRは、マージしません。
 
 Issueごとに別のセッションで実装するので、前のIssueの会話は次のIssueに持ち込まれません。
 進み具合はGitHubに記録されます（着手したIssueには`auto-implementing`ラベルが、途中で止まったIssueには`auto-stopped`ラベルが付きます。PRがマージされてIssueが閉じると、ラベルは外されます）。指揮役のセッションを閉じてしまっても、新しいセッションで`/run-issues`を実行すれば続きから進みます。
